@@ -37,8 +37,8 @@ L'outil est diffusé en **deux archives au contenu identique** : prends celle qu
 
 | Archive | Pour qui |
 |---|---|
-| `libraryscore-AAAA-MM-JJ.zip` | NAS Synology (File Station l'extrait d'un clic), ou si tu prépares le dossier depuis Windows ou macOS. |
-| `libraryscore-AAAA-MM-JJ.tar.gz` | Ligne de commande sous Linux. |
+| `libraryscore-X.Y.Z.zip` (par exemple `libraryscore-1.0.0.zip`) | NAS Synology (File Station l'extrait d'un clic), ou si tu prépares le dossier depuis Windows ou macOS. |
+| `libraryscore-X.Y.Z.tar.gz` | Ligne de commande sous Linux. |
 
 Deux façons d'installer : **en ligne de commande** (partie 2A), ou **sur un Synology sans ligne de commande** (partie 2B). Ne suis qu'une des deux.
 
