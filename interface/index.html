@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LibraryScore</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",sans-serif;font-size:14px;background:var(--fond);color:var(--texte)}
+a{color:var(--accent)}
+header{position:sticky;top:0;z-index:10;background:var(--carte);border-bottom:1px solid var(--ligne);box-shadow:inset 0 3px 0 var(--projet);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+header h1{font-size:18px;margin:0}
+.etat-script{font-size:12px;font-weight:600;border-radius:20px;padding:3px 10px;border:1px solid var(--ligne);color:var(--doux)}
+.etat-script.actif{border-color:var(--orange);color:var(--orange)}
+.pages{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.pages a{font-size:13px;text-decoration:none;border:1px solid var(--ligne);border-radius:20px;padding:4px 10px;color:var(--texte);background:var(--fond)}
+.pages a:hover{border-color:var(--accent)}
+main{max-width:1800px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}
+@media (max-width:980px){main{grid-template-columns:minmax(0,1fr)}}
+section.bloc{background:var(--carte);border:1px solid var(--ligne);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--doux);margin:0 0 10px;font-weight:600}
+.note{color:var(--doux);font-size:12px;margin:-4px 0 10px}
+.chiffres{display:flex;flex-wrap:wrap;gap:8px}
+.chiffre{border:1px solid var(--ligne);border-radius:8px;padding:6px 10px;min-width:110px}
+.chiffre b{font-size:18px;display:block}.chiffre span{color:var(--doux);font-size:12px}
+.chiffre.vide{opacity:.55}
+.actions{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.action{text-align:left;border:1px solid var(--ligne);background:var(--fond);color:var(--texte);border-radius:8px;padding:10px 12px;cursor:pointer;font:inherit}
+.action:hover{border-color:var(--projet)}
+.action.choisie{border-color:var(--projet);box-shadow:0 0 0 1px var(--projet);background:var(--projet-doux)}
+.action b{display:block;font-size:14px}.action span{display:block;color:var(--doux);font-size:12px;margin-top:2px}
+.action .dernier{margin-top:6px;font-size:11px}
+/* Colonne de droite fixe, à la hauteur de l'écran : seule la colonne de gauche défile */
+.colonne-droite{position:sticky;top:calc(var(--entete,52px) + 16px);height:calc(100vh - var(--entete,52px) - 32px);display:flex;flex-direction:column;gap:16px;overflow-y:auto}
+.colonne-droite section.bloc{margin-bottom:0}
+#detail{flex:0 0 auto}#detail[hidden]{display:none}
+.bloc-console{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.bloc-console{min-height:300px}.bloc-console .console{flex:1 1 auto;height:auto;min-height:0}
+@media (max-width:980px){.colonne-droite{position:static;height:auto;display:block}.colonne-droite section.bloc{margin-bottom:16px}#detail{max-height:none}.bloc-console .console{height:60vh}}
+#detail h3{margin:0 0 4px;font-size:17px}
+#detail .court{color:var(--doux);margin:0 0 10px}
+#detail ul{margin:4px 0 10px;padding-left:18px}#detail li{margin-bottom:3px}
+.lib{font-weight:600;font-size:12px;color:var(--doux);margin-top:8px}
+.bloque{color:var(--orange);margin:8px 0}
+.parametres{margin:10px 0;display:flex;flex-direction:column;gap:8px}
+.parametres label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+select,textarea,input[type=text],input[type=password]{font:inherit;color:var(--texte);background:var(--carte);border:1px solid var(--ligne);border-radius:6px;padding:6px 8px}
+textarea{width:100%;min-height:140px;font-family:Consolas,ui-monospace,monospace;font-size:13px}
+button.bouton{font:inherit;border-radius:6px;padding:7px 14px;cursor:pointer;border:1px solid var(--ligne);background:var(--carte);color:var(--texte)}
+button.principal{background:var(--projet);color:var(--sur-accent);border-color:transparent;font-weight:600}
+button.danger{color:var(--rouge);border-color:var(--rouge)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.ligne-boutons{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.console{background:var(--console);color:var(--console-texte);border-radius:8px;padding:10px 12px;height:52vh;min-height:260px;overflow:auto;font-family:Consolas,ui-monospace,monospace;font-size:12.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.console .entree{color:#7ee787}
+.reponse{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.reponse input{flex:1;min-width:160px}
+.reponse.attente input{border-color:var(--orange);box-shadow:0 0 0 1px var(--orange)}
+.rapides{display:flex;gap:6px}
+.historique{font-size:12px;color:var(--doux)}.historique div{padding:3px 0;border-bottom:1px dashed var(--ligne)}
+.message{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--texte);color:var(--fond);padding:10px 16px;border-radius:8px;max-width:90vw;z-index:20}
+.vide-detail{color:var(--doux)}
+/* Partages automatiques (22/11/2026, lot 2) */
+#blocPartages h3{font-size:13px;margin:12px 0 4px}#blocPartages h3 span{color:var(--doux);font-weight:400}
+table.pa{border-collapse:collapse;width:100%;font-size:13px}
+table.pa th{text-align:left;font-size:12px;color:var(--doux);font-weight:600;padding:3px 10px 3px 0;border-bottom:1px solid var(--ligne)}
+table.pa td{padding:5px 10px 5px 0;border-bottom:1px dashed var(--ligne);vertical-align:top;overflow-wrap:anywhere}
+table.pa td .note{display:block;margin:2px 0 0}
+table.pa td:first-child{white-space:nowrap;color:var(--doux)}
+table.pa .barre{display:inline-block;width:110px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--doux) 18%,var(--carte));vertical-align:middle;margin-right:6px;position:relative;overflow:hidden}
+table.pa .barre i{position:absolute;inset:0 auto 0 0;background:var(--projet)}
+table.pa .ok{color:var(--vert);font-weight:600}table.pa .ko{color:var(--orange);font-weight:600}table.pa .gris{color:var(--doux);font-weight:600}
+table.pa button{white-space:nowrap;font:inherit;font-size:12px;border:1px solid var(--ligne);background:var(--carte);color:var(--texte);border-radius:20px;padding:2px 10px;cursor:pointer}
+</style>
+</head>
+<body data-projet="cross-seed">
+<header>
+  <a class="retour" href="/">← Accueil</a>
+  <h1>LibraryScore</h1>
+  <span id="etatScript" class="etat-script">Aucun script en cours</span>
+  <nav class="pages" id="pages"></nav>
+  <button class="bouton-theme" type="button" data-bascule-theme></button>
+</header>
+<main>
+  <div>
+    <section class="bloc" id="blocBase" hidden>
+      <h2>Base du NAS</h2>
+      <p class="note" id="baseDate"></p>
+      <div class="chiffres" id="base"></div>
+    </section>
+    <section class="bloc" id="blocDossiers">
+      <h2>Dossiers de .torrent</h2>
+      <div class="chiffres" id="dossiers"></div>
+    </section>
+    <section class="bloc" id="blocUploads" hidden>
+      <h2>Préparation des uploads</h2>
+      <div class="chiffres" id="uploads"></div>
+    </section>
+    <div id="groupes"></div>
+    <section class="bloc" id="blocPartages" hidden>
+      <h2>Partages automatiques</h2>
+      <p class="note">Les releases ajoutées avec « + qBittorrent » (ou « Partager aussi sur… ») et la même release sur tes autres trackers : ajoutée dans le même dossier quand ta version est complète, vérifiée, démarrée à 100 %. Réglage : Réglages, étape « Automatismes ».</p>
+      <div id="partages"></div>
+    </section>
+    <section class="bloc">
+      <h2>Derniers lancements</h2>
+      <div class="historique" id="historique"></div>
+    </section>
+  </div>
+  <div class="colonne-droite">
+    <section class="bloc" id="detail" hidden></section>
+    <section class="bloc bloc-console">
+      <h2>Console</h2>
+      <div class="console" id="console"></div>
+      <form class="reponse" id="formReponse" autocomplete="off">
+        <input id="reponse" type="text" placeholder="Réponse au script (Entrée pour envoyer)" disabled>
+        <span class="rapides" id="rapides"></span>
+        <button class="bouton" id="envoyer" disabled>Envoyer</button>
+        <button class="bouton danger" type="button" id="arreter" disabled>Arrêter</button>
+      </form>
+    </section>
+  </div>
+</main>
+<div class="message" id="message" hidden></div>
+<script>
+// hauteur réelle de l'en-tête (il passe sur deux lignes sur un écran étroit) : la colonne de droite s'y cale
+{ const h = document.querySelector("header"), maj = () => document.documentElement.style.setProperty("--entete", h.offsetHeight + "px");
+  maj(); if (window.ResizeObserver) new ResizeObserver(maj).observe(h); else addEventListener("resize", maj); }
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const quand = (iso) => iso ? new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+let ETAT = null, choisie = null, enCours = null;
+function message(t) { const m = $("message"); m.textContent = t; m.hidden = false; clearTimeout(message.t); message.t = setTimeout(() => (m.hidden = true), 6000); }
+async function api(chemin, options = {}) {
+  const r = await fetch(chemin, { headers: { "Content-Type": "application/json" }, ...options });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.erreur || `erreur ${r.status}`);
+  return j;
+}
+
+// ---------- Partages automatiques (22/11/2026, lot 2 : partages-auto.js) ----------
+// Affiché quand le partage automatique est activé, ou qu'il y a quelque chose dans la file ou le journal (30 derniers jours).
+const RESULTATS_PA = { "Ajouté": "ok", "Déjà là": "ok", "Refusé": "ko", "Laissé à l'arrêt": "ko", "Erreur": "ko", "Abandonné": "gris" };
+const ETATS_PA = { comparer: "comparaison des fichiers…", attente: "à la fin du téléchargement", verif: "vérification…" };
+async function chargerPartages() {
+  let P;
+  try { P = await api("/api/partages-auto"); } catch (e) { return; }
+  const nomTr = (x) => ({ c411: "C411", ygg: "YggReborn", tr4ker: "TR4KER", v3x: "V3X" }[x.tracker] || x.nom || "?");
+  const montrer = P.reglage?.actif || P.attente.length || P.journal.length;
+  $("blocPartages").hidden = !montrer;
+  if (!montrer) return;
+  const att = P.attente.map((e) => {
+    const ouverts = e.jumeaux.filter((x) => ETATS_PA[x.etat]);
+    const p = e.progression;
+    const av = p == null ? `<span class="note">pas encore contrôlé</span>` : p >= 1 ? "complète" : `<span class="barre"><i style="width:${Math.floor(p * 100)}%"></i></span>${Math.floor(p * 100)} %${/^(stopped|paused)/.test(e.etatQbit || "") ? " · à l'arrêt dans qBittorrent" : ""}`;
+    return `<tr><td>${quand(e.ajoute)}</td><td>${esc(e.titre)}<span class="note">sur ${ouverts.map((x) => `${esc(nomTr(x))} (${esc(ETATS_PA[x.etat])})`).join(", ")}</span></td><td style="white-space:nowrap">${av}</td><td>${e.jumeaux.some((x) => x.etat === "comparer" || x.etat === "attente") ? `<button type="button" data-pa-retirer="${esc(e.principal)}">Retirer</button>` : ""}</td></tr>`;
+  }).join("");
+  const LIGNES = 15;
+  const ligneJ = (l) => `<tr><td>${quand(l.date)}</td><td>${esc(l.oeuvre)}<span class="note">${esc(nomTr(l))}</span></td><td><span class="${RESULTATS_PA[l.resultat] || ""}">${esc(l.resultat)}</span> : ${esc(l.detail)}</td></tr>`;
+  const tete = `<tr><th>Date</th><th>Release · tracker</th><th>Résultat</th></tr>`;
+  $("partages").innerHTML = (P.reglage?.actif ? "" : `<p class="note">Partage automatique désactivé (Réglages, étape « Automatismes ») ; « Partager aussi sur… » de Rechercher passe aussi par ici.</p>`)
+    + `<h3>En attente <span>(${P.attente.length})</span></h3>`
+    + (P.attente.length ? `<table class="pa"><tr><th>Ajoutée le</th><th>Release · à partager sur</th><th>Ta version</th><th></th></tr>${att}</table>` : `<p class="note">Rien en attente.</p>`)
+    + `<h3>Journal <span>(30 derniers jours)</span></h3>`
+    + (P.journal.length ? `<table class="pa">${tete}${P.journal.slice(0, LIGNES).map(ligneJ).join("")}</table>${P.journal.length > LIGNES ? `<details><summary class="note">${P.journal.length - LIGNES} ligne${P.journal.length - LIGNES > 1 ? "s" : ""} de plus</summary><table class="pa">${P.journal.slice(LIGNES).map(ligneJ).join("")}</table></details>` : ""}` : `<p class="note">Rien pour l'instant.</p>`)
+    + `<p class="note" style="margin-top:8px">Aussi dans journaux/partages-auto.json (500 dernières lignes).</p>`;
+  $("partages").querySelectorAll("button[data-pa-retirer]").forEach((b) => b.onclick = async () => {
+    b.disabled = true;
+    try { await api("/api/partages-auto/retirer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hash: b.dataset.paRetirer }) }); } catch (e) { /* */ }
+    chargerPartages();
+  });
+}
+
+// ---------- Tableau de bord ----------
+async function charger() {
+  chargerPartages();
+  ETAT = await api("/api/etat");
+  enCours = ETAT.enCours;
+  $("pages").innerHTML = `<a href="/libraryscore/recherche" target="_blank"><b>Rechercher sur C411</b></a>` + (ETAT.base ? `<a href="/libraryscore/bibliotheque" target="_blank"><b>Ma bibliothèque</b></a>` : "") + (ETAT.base ? `<a href="/libraryscore/base" target="_blank" title="Mise à jour : ${quand(ETAT.base.majLe)}"><b>Base du NAS</b></a>` : "") + ETAT.pages.map((p) => `<a href="/pages/${p.fichier}" target="_blank" title="Mise à jour : ${quand(p.date)}">${esc(p.titre)}</a>`).join("");
+  $("blocDossiers").hidden = !ETAT.dossiers.length; // 18/11/2026 : aucun dossier de .torrent sans cross-seed (outil diffusé)
+  $("dossiers").innerHTML = ETAT.dossiers.map((d) => `<div class="chiffre${d.n ? "" : " vide"}"><b>${d.n}</b><span>${esc(d.nom)}<br>${esc(d.desc)}</span></div>`).join("");
+  const B = ETAT.base;
+  $("blocBase").hidden = !B;
+  if (B) {
+    const r = B.resume, id = r.identification || {};
+    $("baseDate").textContent = `Mise à jour : ${quand(B.majLe)}`;
+    // 18/11/2026 : les chiffres de recherche sur C411 seulement avec le cross-seed (absent de l'outil diffusé)
+    const c411 = ETAT.crossSeed === false ? [] : [[r.jamaisCherches, "jamais cherchés sur C411"], [r.dejaCherchesSansResultat, "cherchés sans résultat"], [r.trouvesAEnvoyer, "trouvés, à ajouter"]];
+    $("base").innerHTML = [[r.fichiers, `fichiers (${r.films} films, ${r.episodes} épisodes)`], [r.enPartage, "en partage"], [r.horsQbit, "hors qBittorrent"],
+      ...c411, [(id.approximative ?? id.aVerifier) || 0, "identifications à vérifier"], [id.aucune || 0, "inconnus de TMDB"]]
+      .map(([n, l]) => `<div class="chiffre${n ? "" : " vide"}"><b>${n}</b><span>${esc(l)}</span></div>`).join("");
+  }
+  const U = ETAT.uploads;
+  $("blocUploads").hidden = !U;
+  if (U) $("uploads").innerHTML = [["pret", "Prêts"], ["verifier", "À vérifier"], ["cote", "Mis de côté"], ["refus", "Non publiables"]]
+    .map(([k, l]) => `<div class="chiffre${U[k] ? "" : " vide"}"><b>${U[k] || 0}</b><span>${l}</span></div>`).join("");
+  $("groupes").innerHTML = ETAT.groupes.map((g) => {
+    const as = ETAT.actions.filter((a) => a.groupe === g.id);
+    return `<section class="bloc"><h2>${esc(g.titre)}</h2>${g.note ? `<p class="note">${esc(g.note)}</p>` : ""}<div class="actions">${as.map((a) =>
+      `<button class="action${choisie === a.id ? " choisie" : ""}" data-id="${a.id}"><b>${esc(a.titre)}</b><span>${esc(a.court)}</span>${a.dernier ? `<span class="dernier">Dernier : ${quand(a.dernier.fin)} · ${esc(a.dernier.resultat)}</span>` : ""}</button>`).join("")}</div></section>`;
+  }).join("");
+  document.querySelectorAll(".action").forEach((b) => (b.onclick = () => choisir(b.dataset.id)));
+  $("historique").innerHTML = ETAT.historique.length ? ETAT.historique.map((h) => `<div>${quand(h.fin)} — <b>${esc(h.titre)}</b> : ${esc(h.resultat)}</div>`).join("") : "Aucun lancement depuis l'interface pour l'instant.";
+  majEtatScript();
+  if (choisie) afficherDetail();
+}
+function majEtatScript() {
+  const e = $("etatScript");
+  e.textContent = enCours ? `En cours : ${enCours.titre} (depuis ${quand(enCours.debut)})` : "Aucun script en cours";
+  e.classList.toggle("actif", !!enCours);
+  $("arreter").disabled = !enCours; $("reponse").disabled = !enCours; $("envoyer").disabled = !enCours;
+  const l = $("lancer"); if (l) l.disabled = !!enCours || !!(ETAT.actions.find((a) => a.id === choisie)?.bloque);
+}
+
+// ---------- Détail d'une action ----------
+function choisir(id) {
+  choisie = id;
+  document.querySelectorAll(".action").forEach((b) => b.classList.toggle("choisie", b.dataset.id === id));
+  $("detail").hidden = false;
+  afficherDetail();
+  if (innerWidth <= 980) $("detail").scrollIntoView({ behavior: "smooth" });
+}
+// Clic dans une zone vide de la page : la description de l'action se ferme (la console prend toute la place)
+function fermerDetail() {
+  choisie = null;
+  document.querySelectorAll(".action.choisie").forEach((b) => b.classList.remove("choisie"));
+  $("detail").hidden = true; $("detail").innerHTML = ""; detailDe = null;
+}
+document.addEventListener("click", (e) => {
+  if (!choisie) return;
+  if (e.target.closest("button, a, input, select, textarea, label, summary, form, #detail, .bloc-console")) return;
+  if (String(getSelection?.() || "").trim()) return; // texte en cours de sélection : on ne ferme pas
+  fermerDetail();
+});
+let detailDe = null; // action affichée dans le détail (pour garder les cases cochées quand la page se rafraîchit)
+function afficherDetail() {
+  const a = ETAT.actions.find((x) => x.id === choisie);
+  if (!a) return;
+  // rafraîchissement toutes les 30 s : les cases déjà touchées gardent leur état (lot 4c)
+  const garde = {};
+  if (detailDe === a.id) document.querySelectorAll("#detail [data-p]").forEach((el) => (garde[el.dataset.p] = el.type === "checkbox" ? el.checked : el.value));
+  detailDe = a.id;
+  const liste = (t) => `<ul>${t.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`;
+  const params = a.parametres.map((p) => p.type === "case"
+    ? `<label><input type="checkbox" data-p="${p.id}"${p.coche ? " checked" : ""}> ${esc(p.libelle)}${p.obligatoire ? " <b>(obligatoire)</b>" : ""}</label>`
+    : `<label>${esc(p.libelle)} : <select data-p="${p.id}">${(p.choix || []).map((c) => `<option value="${esc(c.valeur)}">${esc(c.libelle)}</option>`).join("")}</select></label>`).join("");
+  $("detail").innerHTML = `<h3>${esc(a.titre)}</h3><p class="court">${esc(a.court)}</p>
+<div class="lib">Ce que ça fait</div>${liste(a.explication)}
+<div class="lib">Avant de lancer</div>${liste(a.avant)}
+<div class="lib">Ensuite</div>${liste(a.apres)}
+${a.liste ? `<div class="lib">Liste (${esc(a.liste)}) : une ligne par élément, # = commentaire</div><textarea id="liste"></textarea><div class="ligne-boutons"><button class="bouton" id="sauverListe">Enregistrer la liste</button></div>` : ""}
+${params ? `<div class="parametres">${params}</div>` : ""}
+${a.bloque ? `<p class="bloque">✗ ${esc(a.bloque)}</p>` : ""}
+<div class="ligne-boutons"><button class="bouton principal" id="lancer">Lancer</button>${a.resultat ? `<a href="/pages/${a.resultat}" target="_blank">Ouvrir la page de résultats</a>` : ""}</div>`;
+  for (const [k, v] of Object.entries(garde)) { const el = document.querySelector(`#detail [data-p="${k}"]`); if (el) { if (el.type === "checkbox") el.checked = v; else el.value = v; } }
+  $("lancer").onclick = () => lancer(a);
+  if (a.liste) {
+    api(`/api/liste/${a.liste}`).then((r) => ($("liste").value = r.texte)).catch(() => {});
+    $("sauverListe").onclick = async () => {
+      try { await api(`/api/liste/${a.liste}`, { method: "PUT", body: JSON.stringify({ texte: $("liste").value }) }); message("Liste enregistrée."); await charger(); }
+      catch (e) { message(e.message); }
+    };
+  }
+  majEtatScript();
+}
+async function lancer(a) {
+  const valeurs = {};
+  document.querySelectorAll("[data-p]").forEach((el) => (valeurs[el.dataset.p] = el.type === "checkbox" ? el.checked : el.value));
+  try { await api("/api/lancer", { method: "POST", body: JSON.stringify({ id: a.id, valeurs }) }); $("reponse").focus(); }
+  catch (e) { message(e.message); }
+}
+
+// ---------- Console ----------
+const lignes = [""];
+let retourLigne = false;
+const MAX_LIGNES = 4000;
+function ecrire(texte) {
+  for (const c of texte.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "").replace(/\r\n/g, "\n")) {
+    // « \r » (progression « 12/172 ... ») : la ligne reste affichée, le PROCHAIN texte la remplace
+    if (c === "\n") { lignes.push(""); retourLigne = false; }
+    else if (c === "\r") retourLigne = true;
+    else { const i = lignes.length - 1; lignes[i] = retourLigne ? c : lignes[i] + c; retourLigne = false; }
+  }
+  if (lignes.length > MAX_LIGNES) lignes.splice(0, lignes.length - MAX_LIGNES);
+  rendre();
+}
+let aRendre = false;
+function rendre() {
+  if (aRendre) return; aRendre = true;
+  requestAnimationFrame(() => {
+    aRendre = false;
+    const c = $("console");
+    const enBas = c.scrollHeight - c.scrollTop - c.clientHeight < 40;
+    c.innerHTML = lignes.map(esc).join("\n");
+    if (enBas) c.scrollTop = c.scrollHeight;
+    majReponse();
+  });
+}
+// Le script attend une réponse quand sa dernière ligne n'est pas terminée (« ... (o/n) : »)
+function majReponse() {
+  const derniere = lignes[lignes.length - 1];
+  const attente = !!enCours && !retourLigne && derniere.trim().length > 0;
+  $("formReponse").classList.toggle("attente", attente);
+  const secret = attente && /mot de passe|password|clé|cle d'api|api key|jeton|token/i.test(derniere);
+  $("reponse").type = secret ? "password" : "text";
+  $("reponse").dataset.secret = secret ? "1" : "";
+  const choix = attente ? (derniere.match(/\(([a-z](?:\/[a-z])+)\)/i) || [])[1] : null;
+  $("rapides").innerHTML = choix ? choix.split("/").map((x) => `<button class="bouton" type="button" data-r="${x}">${x}</button>`).join("") : "";
+  document.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => repondre(b.dataset.r)));
+}
+async function repondre(texte) {
+  try { await api("/api/entree", { method: "POST", body: JSON.stringify({ texte, secret: $("reponse").dataset.secret === "1" }) }); $("reponse").value = ""; $("reponse").focus(); }
+  catch (e) { message(e.message); }
+}
+$("formReponse").onsubmit = (e) => { e.preventDefault(); repondre($("reponse").value); };
+$("arreter").onclick = async () => { if (confirm("Arrêter le script en cours ?")) { try { await api("/api/arreter", { method: "POST" }); } catch (e) { message(e.message); } } };
+
+function brancher() {
+  const flux = new EventSource("/api/flux");
+  flux.onmessage = (m) => {
+    const e = JSON.parse(m.data);
+    if (e.type === "reprise") { lignes.length = 0; lignes.push(""); ecrire(e.texte || ""); enCours = e.enCours; majEtatScript(); }
+    else if (e.type === "sortie") ecrire(e.texte);
+    else if (e.type === "debut") { lignes.length = 0; lignes.push(""); enCours = { id: e.id, titre: e.titre, debut: e.debut }; majEtatScript(); }
+    else if (e.type === "fin") { enCours = null; majEtatScript(); majReponse(); charger(); message(`Script ${e.libelle}.`); }
+    else if (e.type === "redemarrage") { message("Nouvelle version de l'interface : rechargement de la page…"); setTimeout(() => location.reload(), 4000); }
+  };
+  flux.onerror = () => { $("etatScript").textContent = "Connexion au serveur perdue, nouvel essai…"; };
+}
+charger().then(brancher).catch((e) => message(`Impossible de joindre le serveur : ${e.message}`));
+setInterval(() => { if (!enCours) charger().catch(() => {}); }, 30000);
+</script>
+</body>
+</html>

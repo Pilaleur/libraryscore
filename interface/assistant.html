@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Réglages</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+<script src="/note.js"></script>
+<script src="/equipement.js"></script>
+<style>
+/* Page /reglages (lot 4b) : assistant de configuration au premier lancement, puis réglages. Même style que l'accueil. */
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",sans-serif;font-size:14px;min-height:100vh}
+html.apercu-sans-decor .decor{display:none} /* aperçu de « Masquer le décor » avant d'enregistrer */
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+.page{max-width:1000px;margin:0 auto;padding:28px 16px 60px}
+.entete{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 16px}
+.salut{font-size:24px;font-weight:600;margin:0}
+.sous{color:var(--doux);margin-top:3px}
+.entete .droite{margin-left:auto;display:flex;gap:8px;align-items:center}
+a.bouton-theme{text-decoration:none}
+.assistant{display:grid;grid-template-columns:215px minmax(0,1fr);gap:14px;margin-top:20px;align-items:start}
+.etapes{display:flex;flex-direction:column;gap:2px;background:var(--carte);border:1px solid var(--ligne);border-radius:18px;padding:8px}
+.etape{display:flex;align-items:center;gap:9px;border:0;background:none;color:var(--texte);text-align:left;padding:7px 8px;border-radius:10px;font-size:13px}
+.etape:hover{background:color-mix(in srgb,var(--accent) 9%,var(--carte))}
+.etape .num{flex:none;width:22px;height:22px;border-radius:50%;border:1px solid var(--ligne);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--doux)}
+.etape.ici{background:color-mix(in srgb,var(--accent) 14%,var(--carte));font-weight:600}
+.etape.ici .num{background:var(--accent);border-color:transparent;color:var(--sur-accent)}
+.etape.fait .num{background:color-mix(in srgb,var(--vert) 16%,var(--carte));border-color:transparent;color:var(--vert)}
+.etape small{display:block;font-weight:400;color:var(--doux);font-size:11px}
+.carte{background:var(--carte);border:1px solid var(--ligne);border-radius:18px;padding:20px 22px}
+.carte h2{font-size:18px;margin:0 0 4px}
+.carte .intro{color:var(--doux);margin:0 0 16px;max-width:62ch}
+.champ{display:grid;grid-template-columns:170px minmax(0,1fr);gap:4px 14px;align-items:center;margin-top:10px}
+.champ>label,.champ>.lib{font-weight:600;font-size:13px}
+.champ>.seg{justify-self:start}
+.champ .aide{grid-column:2;color:var(--doux);font-size:12px}
+.saisie{width:100%;max-width:340px;padding:8px 10px;border:1px solid var(--ligne);border-radius:8px;background:var(--fond);color:var(--texte)}
+.saisie.court{max-width:90px}
+.saisie:focus,.seg button:focus-visible,.bouton:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ligne{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.i{display:inline-flex;width:16px;height:16px;border-radius:50%;border:1px solid var(--ligne);color:var(--doux);font-size:10px;font-weight:700;align-items:center;justify-content:center;cursor:help;margin-left:4px;vertical-align:1px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--ligne);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-right:1px solid var(--ligne);background:var(--carte);color:var(--texte);padding:6px 11px;font-size:13px}
+.seg button:last-child{border-right:0}
+.seg button.a{background:var(--accent);color:var(--sur-accent)}
+.seg button:disabled{cursor:not-allowed}
+.seg button.nsp{color:var(--doux)}
+.seg button.nsp.a{background:color-mix(in srgb,var(--doux) 22%,var(--carte));color:var(--texte)}
+.bouton{border:1px solid var(--ligne);background:var(--carte);color:var(--texte);border-radius:8px;padding:8px 14px}
+.bouton:hover{border-color:var(--accent)}
+.bouton.principal{background:var(--accent);color:var(--sur-accent);border-color:transparent;font-weight:600}
+.bouton.petit{font-size:12px;border-radius:20px;padding:4px 11px}
+.pastille{font-size:12px;font-weight:600;border:1px solid var(--ligne);border-radius:20px;padding:4px 11px;color:var(--texte);background:var(--carte)}
+.pastille.vert{color:var(--vert);background:color-mix(in srgb,var(--vert) 13%,var(--carte));border-color:transparent}
+.pastille.orange{color:var(--orange);background:color-mix(in srgb,var(--orange) 13%,var(--carte));border-color:transparent}
+.pastille.rouge{color:var(--rouge);background:color-mix(in srgb,var(--rouge) 13%,var(--carte));border-color:transparent}
+.alerte{margin:0 0 14px;border-left:4px solid var(--rouge);background:color-mix(in srgb,var(--rouge) 9%,var(--carte));border-radius:0 10px 10px 0;padding:9px 12px;color:var(--texte)}
+.alerte.info{border-left-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--carte))}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:22px;padding-top:14px;border-top:1px solid var(--ligne)}
+.actions .droite{margin-left:auto;display:flex;gap:8px;align-items:center}
+.note{color:var(--doux);font-size:12px;margin-top:14px}
+table.dossiers{border-collapse:collapse;width:100%;max-width:640px}
+table.dossiers th{font-size:12px;color:var(--doux);font-weight:600;text-align:left;padding:2px 8px 4px 0}
+table.dossiers td{padding:3px 8px 3px 0}
+table.dossiers td:first-child{width:96px}
+table.dossiers td:last-child{width:30px;padding-right:0}
+table.dossiers select.saisie{padding:8px 6px;font-weight:600;font-size:13px}
+.retirer{border:0;background:none;color:var(--doux);font-size:16px;line-height:1;padding:4px 6px;border-radius:6px}
+.retirer:hover{color:var(--rouge)}
+/* Questionnaire « Ton équipement » */
+.q{display:grid;grid-template-columns:170px minmax(0,1fr);gap:6px 14px;align-items:center;padding:9px 0;border-top:1px dashed var(--ligne)}
+.q:first-of-type{border-top:0}
+.q.suite{border-top:0;padding-top:0}
+.q>.lib{font-weight:600;font-size:13px}
+.q .sousq{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.q .sousq>span{font-size:13px}
+.ia{font-size:10px;font-weight:700;border-radius:4px;padding:1px 5px;margin-left:2px;white-space:nowrap}
+.ia.sur{color:var(--vert);border:1px solid var(--vert)}
+.ia.doute{color:var(--orange);border:1px solid var(--orange)}
+/* Ton équipement (22/11/2026) : trois groupes, lecteurs cochés, réponses déduites du lecteur */
+h3.groupe{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--doux);margin:18px 0 2px}
+.ia.deduit{color:var(--accent);border:1px solid var(--accent)}
+.q .aide-q{grid-column:2;color:var(--doux);font-size:12px}
+.coches{display:flex;flex-wrap:wrap;gap:6px}
+.coches label{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--ligne);border-radius:20px;padding:4px 10px;font-size:13px;cursor:pointer;background:var(--carte)}
+.coches label:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--carte))}
+@media (max-width:760px){.q .aide-q{grid-column:1}}
+.panneau-ia{margin:12px 0 4px;border:1px dashed var(--ligne);border-radius:12px;padding:12px 14px;background:color-mix(in srgb,var(--accent) 5%,var(--carte))}
+.panneau-ia h3{font-size:13px;margin:0 0 6px}
+.panneau-ia ol{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:10px}
+.panneau-ia textarea{width:100%;font-family:ui-monospace,Consolas,monospace;font-size:12px;border:1px solid var(--ligne);border-radius:8px;background:var(--fond);color:var(--texte);padding:8px;resize:vertical}
+.resultat{margin-top:16px;border-left:4px solid var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--carte));border-radius:0 10px 10px 0;padding:12px 14px}
+.resultat h3{font-size:14px;margin:0 0 2px}
+.resultat table{border-collapse:collapse;width:100%;margin-top:8px;font-size:13px}
+.resultat td{padding:4px 10px 4px 0;vertical-align:top;border-top:1px dashed var(--ligne)}
+.resultat td:first-child{color:var(--doux);white-space:nowrap}
+.resultat td:nth-child(2){font-weight:600;white-space:nowrap}
+.resultat td:last-child{color:var(--doux)}
+.recap{list-style:none;margin:0;padding:0}
+.recap li{display:flex;gap:10px;padding:7px 0;border-top:1px dashed var(--ligne);align-items:baseline}
+.recap li:first-child{border-top:0}
+.recap b{width:150px;flex:none;font-size:13px}
+.recap .ok{color:var(--vert);font-weight:700}
+.recap .non{color:var(--doux)}
+.recap .manque{color:var(--rouge);font-weight:700}
+.recap span:last-child{overflow-wrap:anywhere}
+@media (max-width:760px){.assistant{grid-template-columns:1fr}.etapes{flex-direction:row;overflow-x:auto}.etape small{display:none}.champ,.q{grid-template-columns:1fr}.champ .aide{grid-column:1}.recap b{width:110px}}
+</style>
+</head>
+<body data-decor="plein">
+<div class="page">
+  <div class="entete">
+    <div><h1 class="salut" id="titre">Réglages</h1><div class="sous" id="sous">Chargement…</div></div>
+    <div class="droite"><a class="bouton-theme" id="vers-accueil" href="/" hidden>← Accueil</a><button class="bouton-theme" type="button" data-bascule-theme></button></div>
+  </div>
+  <div class="assistant">
+    <nav class="etapes" id="etapes" aria-label="Étapes de la configuration"></nav>
+    <section class="carte" id="carte" aria-live="polite"></section>
+  </div>
+</div>
+<script>
+// Page /reglages : assistant de configuration (premier lancement : rien d'autre n'est accessible tant qu'un mot de passe
+// n'est pas choisi), puis réglages de l'installation. Données : GET /api/reglages (aucun secret n'est renvoyé),
+// POST /api/reglages/tester (boutons « Tester »), POST /api/reglages (enregistrement). Voir assistant.js.
+// Règles du questionnaire « Ton équipement » et aide IA : /equipement.js (Equipement), communes avec le serveur.
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const info = (t) => `<span class="i" title="${esc(t)}" tabindex="0" aria-label="${esc(t)}">i</span>`;
+const facultatif = `<span class="sous" style="font-size:13px;font-weight:400">· facultatif</span>`;
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+
+const ETAPES = [
+  { id: "acces", titre: "Mot de passe" },
+  { id: "qbit", titre: "qBittorrent", facultatif: true },
+  { id: "dossiers", titre: "Dossiers", facultatif: true },
+  { id: "cles", titre: "Clés TMDB, C411 et autres trackers" },
+  { id: "plex", titre: "Plex", facultatif: true },
+  { id: "auto", titre: "Automatismes", facultatif: true },
+  { id: "apparence", titre: "Apparence", facultatif: true },
+  { id: "equipement", titre: "Ton équipement", facultatif: true },
+  { id: "fin", titre: "Terminé" },
+];
+const rang = (id) => ETAPES.findIndex((e) => e.id === id);
+
+let SRV = null;   // réglages actuels donnés par le serveur (sans secret)
+let F = null;     // ce qui est saisi dans la page
+const S = { etape: 0, vues: new Set(), tests: {}, ia: {}, iaOuverte: false, iaTexte: "", iaBilan: "", erreur: null, message: null, envoi: false, attente: null };
+
+// ---------- Lieu du ciel : lever / coucher (mêmes formules que theme.js) ----------
+const VILLES = { Paris: [48.8566, 2.3522], Lyon: [45.764, 4.8357], Marseille: [43.2965, 5.3698], Toulouse: [43.6047, 1.4442], Bordeaux: [44.8378, -0.5792], Lille: [50.6292, 3.0573],
+  Nantes: [47.2184, -1.5536], Strasbourg: [48.5734, 7.7521], Rennes: [48.1173, -1.6778], Pau: [43.2951, -0.3708], Bruxelles: [50.8503, 4.3517], "Genève": [46.2044, 6.1432] };
+const AUTRE = "autre";
+function soleil(date, LAT, LON) {
+  const rad = Math.PI / 180, J1970 = 2440588, J2000 = 2451545, j = 864e5, e = rad * 23.4397, lw = rad * -LON, phi = rad * LAT;
+  const midi = new Date(date); midi.setHours(12, 0, 0, 0);
+  const d = midi.getTime() / j - 0.5 + J1970 - J2000, n = Math.round(d - 0.0009 - lw / (2 * Math.PI)), ds = 0.0009 + lw / (2 * Math.PI) + n;
+  const M = rad * (357.5291 + 0.98560028 * ds), L = M + rad * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M)) + rad * 102.9372 + Math.PI;
+  const dec = Math.asin(Math.sin(e) * Math.sin(L)), corr = 0.0053 * Math.sin(M) - 0.0069 * Math.sin(2 * L);
+  const w = Math.acos((Math.sin(rad * -0.833) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec)));
+  const midiSolaire = J2000 + ds + corr, coucher = J2000 + 0.0009 + (w + lw) / (2 * Math.PI) + n + corr, ms = (x) => (x + 0.5 - J1970) * j;
+  return { lever: ms(midiSolaire - (coucher - midiSolaire)), coucher: ms(coucher) };
+}
+const dateHeure = (iso) => { const d = new Date(iso); return `${d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" })} à ${d.getHours()} h ${String(d.getMinutes()).padStart(2, "0")}`; };
+const hm = (ms) => { const d = new Date(ms); return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, "0")}`; };
+const dec = (t) => { const v = parseFloat(String(t ?? "").replace(",", ".")); return Number.isFinite(v) ? v : null; };
+function lieuChoisi() { // -> { nom, lat, lon } ou null (latitude / longitude illisibles)
+  if (F.ville !== AUTRE) return { nom: F.ville, lat: VILLES[F.ville][0], lon: VILLES[F.ville][1] };
+  const lat = dec(F.lat), lon = dec(F.lon);
+  return lat === null || lon === null || Math.abs(lat) > 90 || Math.abs(lon) > 180 ? null : { nom: F.nomLieu.trim() || "Lieu choisi", lat, lon };
+}
+function texteSoleil() {
+  const l = lieuChoisi();
+  if (!l) return "latitude entre -90 et 90, longitude entre -180 et 180 (exemple : 43,30 et -0,37)";
+  const s = soleil(new Date(), l.lat, l.lon);
+  return Number.isFinite(s.lever) ? `Aujourd'hui : lever à ${hm(s.lever)}, coucher à ${hm(s.coucher)}` : "Aujourd'hui : pas de lever ni de coucher à cette latitude";
+}
+
+// ---------- Formulaire d'après les réglages du serveur ----------
+function formulaire(d) {
+  const nombre = (x) => (x == null ? "" : String(x).replace(".", ","));
+  const E = d.equipement || {};
+  let ville = "Paris", lat = "", lon = "", nomLieu = "";
+  if (d.lieu) {
+    const v = Object.keys(VILLES).find((n) => Math.abs(VILLES[n][0] - d.lieu.lat) < 0.005 && Math.abs(VILLES[n][1] - d.lieu.lon) < 0.005);
+    if (v) ville = v; else { ville = AUTRE; lat = nombre(d.lieu.lat); lon = nombre(d.lieu.lon); nomLieu = d.lieu.nom || ""; }
+  }
+  return {
+    prenom: d.prenom || "", mdp1: "", mdp2: "",
+    qb: { url: d.qbit.url || "", utilisateur: d.qbit.utilisateur || "", motDePasse: "" },
+    dossiers: d.dossiers.length ? d.dossiers.map((x) => ({ ...x })) : [{ type: "films", local: "", qbit: "" }, { type: "series", local: "", qbit: "" }],
+    tmdb: "", c411: "", ygg: "", yggCookie: "", tr4ker: "", v3x: "", telegramJeton: "", telegramChat: "",
+    plex: { mode: d.plex.mode, url: d.plex.url || "", jeton: "" },
+    ville, lat, lon, nomLieu, decor: d.decor,
+    ignores: (d.ignores || []).join(", "), ranger: d.ranger ? "oui" : "non",
+    partage: { actif: d.partage?.actif ? "oui" : "non", trackers: Array.isArray(d.partage?.trackers) ? [...d.partage.trackers] : ["c411", "ygg", "v3x"] },
+    maj: { mode: d.maj?.mode || "jamais", jour: String(d.maj?.jour ?? 0), heure: d.maj?.heure || "23:30" },
+    E: { taille: nombre(E.taille), distance: nombre(E.distance), ...Object.fromEntries(["def", "hdr", ...Equipement.DES_CRITERES, "son", "priorite"].map((k) => [k, E[k] || null])),
+      lecteurs: Array.isArray(E.lecteurs) ? [...E.lecteurs] : [], deduits: Array.isArray(E.deduits) ? [...E.deduits] : [], ecran: E.ecran || "", appareil: E.appareil || "" },
+  };
+}
+const lirePar = (chemin) => chemin.split(".").reduce((o, k) => o?.[k], F);
+function ecrirePar(chemin, v) { const c = chemin.split("."), k = c.pop(); c.reduce((o, x) => o[x], F)[k] = v; }
+
+// ---------- Étape « Automatismes » : partage sur les autres trackers (22/11/2026, lot 2) ----------
+function partageHtml() {
+  const bloque = partageBloque(), actif = partageActif();
+  return `<h3 class="groupe" style="margin-top:22px">Partage sur tes autres trackers</h3>
+    <div class="champ"><span class="lib">Partage automatique ${info("Contrôle de qBittorrent toutes les 5 minutes. Une version encore incomplète au bout de 30 jours sort de la file (noté dans le journal). Tout est visible sur la page LibraryScore, bloc « Partages automatiques ».")}</span>
+      <span class="seg"><button type="button" data-partage-auto="non" class="${actif ? "" : "a"}"${bloque ? " disabled" : ""}>Désactivé</button><button type="button" data-partage-auto="oui" class="${actif ? "a" : ""}"${bloque ? " disabled" : ""}>Activé</button></span>
+      <div class="aide">${bloque || (actif
+        ? "Quand tu ajoutes une version avec « + qBittorrent », elle démarre tout de suite, et l'outil prend le .torrent de la même release sur tes autres trackers pour comparer leurs fichiers. <b>Quand le téléchargement est fini</b>, il ajoute ceux qui sont identiques dans le même dossier, pointés sur tes fichiers (même s'ils y portent un autre nom), les fait vérifier par qBittorrent et ne les démarre que s'ils sont complets à 100 %. Rien n'est retéléchargé : tu ne fais que de l'envoi sur ces trackers. Dans qBittorrent, ils portent l'étiquette « jumeau » : le filtre Étiquettes → « Sans étiquette » n'affiche qu'une ligne par release."
+        : "« + qBittorrent » ajoute la version à l'arrêt, comme avant. Le bouton « Partager aussi sur… » de Rechercher reste disponible pour une version déjà dans qBittorrent.")}</div></div>
+    ${actif ? `<div class="champ"><span class="lib">Partager sur</span>
+      <div class="coches">${TRACKERS_PARTAGE.map(([k, n]) => { const c = cleTracker(k); return `<label${c ? "" : ' style="opacity:.5;cursor:not-allowed" title="Clé non enregistrée (étape « Clés »)"'}><input type="checkbox" data-partage-tracker="${k}"${F.partage.trackers.includes(k) && c ? " checked" : ""}${c ? "" : " disabled"}> ${n}</label>`; }).join("")}</div>
+      <div class="aide">Le tracker d'où vient le téléchargement est toujours exclu. Un tracker sans clé (étape « Clés ») ne peut pas être coché. Décoche un tracker si tu ne veux pas y partager automatiquement.</div></div>
+    <p class="note" style="max-width:62ch"><b>Conseil :</b> dans Rechercher, choisis le tracker préféré « Le plus de seeders ». Tu télécharges là où c'est le plus rapide, et tu gagnes du ratio sur les autres sans rien y télécharger.</p>` : ""}`;
+}
+
+// ---------- Vérifications avant d'enregistrer (le serveur les refait) ----------
+function etatMdp() { // -> [classe, texte] de la pastille, ou null
+  if (!F.mdp1 && !F.mdp2) return null;
+  if (F.mdp1.length < 8) return ["orange", "8 caractères au moins"];
+  if (F.mdp1 !== F.mdp2) return ["orange", F.mdp2 ? "différents" : "à confirmer"];
+  return ["vert", "✓ identiques"];
+}
+const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+const heureOk = (t) => { const m = String(t).trim().match(/^(\d{1,2})\s*(?::|h)\s*(\d{2})$/i); return !!m && +m[1] <= 23 && +m[2] <= 59; };
+const rangementBloque = () => { const q = !F.qb.url.trim(), s = !dossiersSaisis().some((d) => d.type === "series"); return q || s ? `Il faut ${q ? "qBittorrent (étape 2)" : ""}${q && s ? " et " : ""}${s ? "un dossier Séries (étape 3)" : ""}.` : null; };
+// partage sur les autres trackers (22/11/2026, lot 2) : il faut qBittorrent ; un tracker sans clé ne peut pas être coché
+const partageBloque = () => (!F.qb.url.trim() ? "Il faut qBittorrent (étape 2)." : null);
+const TRACKERS_PARTAGE = [["c411", "C411"], ["ygg", "YggReborn"], ["v3x", "V3X"]];
+const cleTracker = (k) => !!(SRV.cles[k] || String(F[k] || "").trim());
+const partageActif = () => F.partage.actif === "oui" && !partageBloque();
+const trackersPartage = () => TRACKERS_PARTAGE.filter(([k]) => F.partage.trackers.includes(k) && cleTracker(k)).map(([k]) => k);
+const adresseOk = (u) => /^https?:\/\/[^\s/]+\/?$/i.test(String(u).trim());
+const dossiersSaisis = () => F.dossiers.filter((d) => d.local.trim());
+function probleme() { // -> { etape, texte } ou null
+  const m = etatMdp();
+  if (SRV.premier && !F.mdp1) return { etape: "acces", texte: "Choisis un mot de passe : il est obligatoire." };
+  if (m && m[0] !== "vert") return { etape: "acces", texte: F.mdp1.length < 8 ? "Mot de passe : 8 caractères au moins." : "Les deux mots de passe ne sont pas identiques." };
+  if (F.qb.url.trim() && !adresseOk(F.qb.url)) return { etape: "qbit", texte: "Adresse de qBittorrent attendue sous la forme http://adresse:port, sans rien après." };
+  const mauvais = dossiersSaisis().find((d) => !d.local.trim().startsWith("/") || (d.qbit.trim() && !d.qbit.trim().startsWith("/")));
+  if (mauvais) return { etape: "dossiers", texte: `Dossier « ${mauvais.local.trim()} » : chemin complet attendu (il commence par /).` };
+  const chemin = F.ignores.split(/[,;]/).map((n) => n.trim()).find((n) => /[\\/]/.test(n));
+  if (chemin) return { etape: "dossiers", texte: `Sous-dossiers ignorés : « ${chemin} » doit être un nom de dossier, pas un chemin (sans /).` };
+  if (SRV.premier && !F.tmdb.trim() && !SRV.cles.tmdb) return { etape: "cles", texte: "Il manque la clé TMDB." };
+  if (SRV.premier && !F.c411.trim() && !SRV.cles.c411) return { etape: "cles", texte: "Il manque la clé C411." };
+  if (F.plex.mode === "avec" && F.plex.url.trim() && !adresseOk(F.plex.url)) return { etape: "plex", texte: "Adresse de Plex attendue sous la forme http://adresse:32400." };
+  if (F.maj.mode !== "jamais" && !heureOk(F.maj.heure)) return { etape: "auto", texte: "Mise à jour de la base : heure attendue sous la forme 23:30." };
+  if (!lieuChoisi()) return { etape: "apparence", texte: "Lieu du ciel : latitude ou longitude illisible." };
+  return null;
+}
+
+// ---------- Morceaux d'affichage ----------
+const marqueIA = (k) => (S.ia[k] ? `<span class="ia ${S.ia[k]}" title="${S.ia[k] === "sur" ? "Réponse de l'IA, donnée comme sûre" : "Réponse de l'IA, donnée comme pas sûre : à vérifier"}">${S.ia[k] === "sur" ? "IA · sûr" : "IA · à vérifier"}</span>`
+  : F.E.deduits?.includes(k) ? `<span class="ia deduit" title="Kodi, VLC et Infuse lisent presque tout eux-mêmes : réponse remplie d'après « Tu regardes avec ». Modifiable.">déduit de ton lecteur</span>` : "");
+// « Tu regardes avec » (22/11/2026) : réponses déduites des lecteurs cochés (Equipement.deduire) ; une réponse choisie à la main n'est jamais remplacée
+function appliquerDeduction() {
+  const d = Equipement.deduire(F.E.lecteurs);
+  for (const k of Equipement.DEDUCTIBLES) {
+    const deduit = F.E.deduits.includes(k);
+    if (d[k] && (F.E[k] == null || deduit)) { F.E[k] = d[k]; if (!deduit) F.E.deduits.push(k); delete S.ia[k]; }
+    else if (!d[k] && deduit) { F.E[k] = null; F.E.deduits = F.E.deduits.filter((x) => x !== k); }
+  }
+}
+const seg = (k, choix) => `<span class="seg" role="group">${[...choix, [null, "Je ne sais pas"]].map(([v, l]) => `<button type="button" data-q="${k}" data-v="${v ?? ""}" class="${v === null ? "nsp " : ""}${F.E[k] === v ? "a" : ""}" aria-pressed="${F.E[k] === v}">${l}</button>`).join("")}</span>${marqueIA(k)}`;
+const OUI_NON = [["oui", "Oui"], ["non", "Non"]];
+const pastilleTest = (cle) => { const t = S.tests[cle]; return !t ? "" : t.etat === "encours" ? `<span class="pastille">Test en cours…</span>` : `<span class="pastille ${t.etat === "ok" ? "vert" : "rouge"}">${t.etat === "ok" ? "✓ " : ""}${esc(t.texte)}</span>`; };
+const test = (cle) => `<button type="button" class="bouton" data-test="${cle}"${S.tests[cle]?.etat === "encours" ? " disabled" : ""}>Tester</button><span id="test-${cle}">${pastilleTest(cle)}</span>`;
+const champ = (chemin, attributs = "") => `<input class="saisie" data-f="${chemin}" value="${esc(lirePar(chemin))}" autocomplete="off" spellcheck="false" ${attributs}>`;
+const secret = (chemin, garde, attributs = "") => `<input class="saisie" type="password" data-f="${chemin}" value="${esc(lirePar(chemin))}" autocomplete="new-password" ${garde ? `placeholder="${esc(garde)}"` : ""} ${attributs}>`;
+
+function resultatHtml() {
+  const c = Equipement.conseiller(F.E, Note.v2);
+  const titre = c.profil ? `Profil conseillé : « ${Equipement.NOM_PROFIL} »`
+    : c.criteres ? "Critères d'équipement seulement : aucun profil créé" : "Sans réponse : rien ne change";
+  const sous = c.profil ? "Enregistré dans « Mes profils » et choisi par défaut. Les profils de base restent disponibles." + (c.base ? ` Ses réglages sont pour l'instant ceux du profil de base « ${esc(c.base)} ».` : "") + " Mêmes réponses, même profil."
+    : c.criteres ? "Ces réponses règlent les critères d'équipement ci-dessous, appliqués à tous les profils. Un profil est conseillé dès que tu renseignes l'écran, le son ou la priorité."
+      : "Aucun profil n'est créé : tu gardes les profils de base, avec leurs critères d'équipement neutres (ci-dessous).";
+  return `<div class="resultat" id="resultat"><h3>${titre}</h3><div class="sous">${sous}</div>
+      <table>${c.L.filter((l) => c.profil || l[3]).map(([a, b, p]) => `<tr><td>${a}</td><td>${b}</td><td>${p}</td></tr>`).join("")}</table>
+      <div class="sous" style="margin-top:8px">La langue n'est pas demandée ici : elle se règle dans le profil, sur Rechercher et Ma bibliothèque.</div></div>`;
+}
+function liensAccueil() { // noms des liens de l'accueil
+  if (!SRV.vierge) return (SRV.liens ? SRV.liens.map((x) => x[0]) : ["Plex", "qBittorrent"]);
+  return [F.qb.url.trim() ? "qBittorrent" : null, F.plex.mode === "avec" ? "Plex" : null].filter(Boolean);
+}
+
+const CARTES = {
+  acces: () => { const m = etatMdp(); return `<h2>Protège l'accès</h2>
+    <p class="intro">Cette interface peut déplacer et supprimer des fichiers : un mot de passe est obligatoire, même sur ton réseau local.</p>
+    ${!SRV.premier && SRV.sansMotDePasse ? `<p class="alerte">Aucun mot de passe pour l'instant : l'interface est ouverte à tout ton réseau local. ${info("Installation d'avant l'assistant : elle fonctionne comme avant tant que tu n'en choisis pas. Une fois le mot de passe choisi, une tâche planifiée qui appelle l'interface (curl) doit le donner : curl -u x:TON_MOT_DE_PASSE …")}</p>` : ""}
+    <div class="champ"><label for="prenom">Prénom</label><input class="saisie" id="prenom" data-f="prenom" value="${esc(F.prenom)}" autocomplete="off"><div class="aide">Facultatif : pour le « Bonjour » de l'accueil.</div></div>
+    <div class="champ"><label for="mdp1">${SRV.motDePasse ? "Nouveau mot de passe" : "Mot de passe"} ${info("8 caractères au moins. Le navigateur demandera aussi un nom d'utilisateur : n'importe lequel convient.")}</label>${secret("mdp1", SRV.motDePasse ? "inchangé si tu laisses vide" : "", 'id="mdp1"')}</div>
+    <div class="champ"><label for="mdp2">Confirmation</label><div class="ligne">${secret("mdp2", "", 'id="mdp2"')}<span id="mdp-etat">${m ? `<span class="pastille ${m[0]}">${m[1]}</span>` : ""}</span></div></div>
+    <p class="note">Enregistré sur ta machine seulement (configuration/secrets.json), sous forme d'empreinte. Mot de passe oublié : supprime la ligne « interfaceMotDePasse » de ce fichier, l'assistant revient.</p>`; },
+  qbit: () => `<h2>qBittorrent ${facultatif}</h2>
+    <p class="intro">L'outil lit tes torrents et en ajoute par l'interface web de qBittorrent.</p>
+    <div class="champ"><label for="qb1">Adresse ${info("L'adresse que tu ouvres dans ton navigateur pour voir qBittorrent. Cet outil en Docker et qBittorrent sur la même machine : http://host.docker.internal:8080 (ou le nom du conteneur, s'ils sont dans le même réseau Docker).")}</label>${champ("qb.url", 'id="qb1" placeholder="http://192.168.1.50:8080" inputmode="url"')}</div>
+    <div class="champ"><label for="qb2">Identifiant ${info("Vide si qBittorrent ne demande pas de mot de passe sur ton réseau local.")}</label>${champ("qb.utilisateur", 'id="qb2"')}</div>
+    <div class="champ"><label for="qb3">Mot de passe</label>${secret("qb.motDePasse", SRV.qbit.motDePasse ? "inchangé si tu laisses vide" : "", 'id="qb3"')}</div>
+    <div class="champ"><span class="lib"></span><div class="ligne">${test("qbit")}</div></div>
+    <p class="note">Tu utilises un autre logiciel ? Laisse l'adresse vide : « Rechercher sur C411 » fonctionne quand même (notes des versions), sans le bouton « + qBittorrent » ni « Remplacer ».</p>`,
+  dossiers: () => `<h2>Tes dossiers ${facultatif}</h2>
+    <p class="intro">Où sont tes films et tes séries ? Le même dossier a souvent deux chemins : celui que voit l'outil, et celui que voit qBittorrent.</p>
+    <table class="dossiers"><tr><th></th><th>Vu par l'outil ${info("Le chemin du dossier sur la machine (ou dans le conteneur) où tourne cet outil.")}</th><th>Vu par qBittorrent ${info("Le chemin que qBittorrent affiche pour ce même dossier (colonne « Chemin de sauvegarde »). Vide : le même que pour l'outil.")}</th><th></th></tr>
+      ${F.dossiers.map((d, i) => `<tr><td><select class="saisie" data-f="dossiers.${i}.type" aria-label="Contenu du dossier"><option value="films"${d.type === "films" ? " selected" : ""}>Films</option><option value="series"${d.type === "series" ? " selected" : ""}>Séries</option></select></td>
+        <td>${champ(`dossiers.${i}.local`, `placeholder="${d.type === "series" ? "/series" : "/films"}" aria-label="Chemin vu par l'outil"`)}</td><td>${champ(`dossiers.${i}.qbit`, `placeholder="${d.type === "series" ? "/series" : "/films"}" aria-label="Chemin vu par qBittorrent"`)}</td>
+        <td>${F.dossiers.length > 1 ? `<button type="button" class="retirer" data-retirer="${i}" title="Retirer cette ligne" aria-label="Retirer cette ligne">×</button>` : ""}</td></tr>`).join("")}</table>
+    <div class="ligne" style="margin-top:10px"><button type="button" class="bouton petit" id="ajouter-dossier">+ Ajouter un dossier</button>${test("dossiers")}</div>
+    <div class="champ" style="margin-top:18px"><label for="ign">Sous-dossiers ignorés ${info("Un nom de dossier, pas un chemin : tout dossier qui porte ce nom est ignoré, où qu'il soit dans tes dossiers Films et Séries. Les dossiers techniques du NAS (@eaDir, #recycle, #snapshot) et les corbeilles de l'outil sont toujours ignorés.")}</label>${champ("ignores", 'id="ign" placeholder="aucun" style="max-width:440px"')}
+      <div class="aide">Noms séparés par des virgules. Leur contenu n'entre pas dans la base, ni donc dans Ma bibliothèque.</div></div>
+    <p class="note">Sans dossier : « Rechercher sur C411 » fonctionne ; « Ma bibliothèque » reste vide jusqu'à ce que tu en ajoutes.</p>`,
+  cles: () => `<h2>Clés TMDB, C411 et autres trackers</h2>
+    <p class="intro">TMDB identifie les films et les séries ; C411 donne ses versions. Les deux clés sont gratuites.</p>
+    <div class="champ"><label for="k1">Clé TMDB ${info("Sur themoviedb.org : ton compte → Paramètres → API → « Clé d'API ».")}</label><div class="ligne">${secret("tmdb", SRV.cles.tmdb ? "enregistrée : inchangée si tu laisses vide" : "", 'id="k1"')}${test("tmdb")}</div></div>
+    <div class="champ"><label for="k2">Clé C411 ${info("Sur C411 : clique sur ton avatar, en haut à droite, puis « Intégrations API ».")}</label><div class="ligne">${secret("c411", SRV.cles.c411 ? "enregistrée : inchangée si tu laisses vide" : "", 'id="k2"')}${test("c411")}</div></div>
+    <h3 style="margin:22px 0 4px;font-size:15px">Autres trackers ${facultatif}</h3>
+    <p class="intro">Pour chercher aussi sur YggReborn et V3X dans « Rechercher » (cases au-dessus des résultats). Laisse vide si tu n'y as pas de compte. Tape un tiret (-) seul pour effacer une clé enregistrée.</p>
+    <div class="champ"><label for="k3">Passkey YggReborn ${info("Sur YggReborn : menu API (page « Guide API ») → « Votre passkey API » → Copier.")}</label><div class="ligne">${secret("ygg", SRV.cles.ygg ? "enregistrée : inchangée si tu laisses vide" : "", 'id="k3"')}${test("ygg")}</div></div>
+    <div class="champ"><label for="k4">Cookie de session YggReborn ${info("Facultatif : sans lui, les versions YggReborn sont notées d'après leur nom. Pour le copier : sur YggReborn (connecté), ouvre la fiche d'un torrent, appuie sur F12, onglet Réseau, recharge la page (F5), clique sur la première ligne, onglet En-têtes, partie « En-têtes de requête » : copie toute la valeur de la ligne « cookie ». À refaire quand la session expire (la page Rechercher le signale).")}</label><div class="ligne">${secret("yggCookie", SRV.cles.yggCookie ? "enregistré : inchangé si tu laisses vide" : "", 'id="k4"')}</div>
+      <div class="aide">Sert seulement à lire le NFO (MediaInfo) des fiches YggReborn. Le bouton « Tester » de la passkey le vérifie aussi.</div></div>
+    <div class="champ"><label for="k8">Clé V3X ${info("Sur V3X : Réglages → Intégrations → « Clés API à droits limités » → crée une clé avec seulement « Torznab/RSS (lecture) », et copie-la tout de suite (V3X ne la réaffiche plus). N'utilise pas la clé du bloc « Intégrations Torznab » : elle donne accès à tout ton compte.")}</label><div class="ligne">${secret("v3x", SRV.cles.v3x ? "enregistrée : inchangée si tu laisses vide" : "", 'id="k8"')}${test("v3x")}</div>
+      <div class="aide">Cette clé sert aussi à lire le NFO (MediaInfo) des fiches V3X, 10 par minute au plus (route officielle de V3X) : les notes exactes arrivent petit à petit. Pas de cookie de session pour V3X (règle du site). Un torrent V3X n'est jamais mis en pause ni retiré par l'outil avant 48 h de seed.</div></div>
+    <h3 style="margin:22px 0 4px;font-size:15px">Robot Telegram ${facultatif}</h3>
+    <p class="intro">Pour recevoir les alertes du téléchargement automatique (version meilleure téléchargée ou proposée, téléchargement bloqué). La case « Alerte Telegram » est dans Ma bibliothèque → Suivis → Réglages, avec un bouton « Message d'essai ». Tiret (-) seul pour effacer.</p>
+    <div class="champ"><label for="k6">Jeton du robot ${info("Sur Telegram : conversation avec @BotFather → /newbot (ou /token pour un robot que tu as déjà). Le jeton ressemble à 123456789:ABC-def…")}</label><div class="ligne">${secret("telegramJeton", SRV.cles.telegramJeton ? "enregistré : inchangé si tu laisses vide" : "", 'id="k6"')}</div></div>
+    <div class="champ"><label for="k7">Identifiant de discussion ${info("Envoie un message à ton robot, puis ouvre https://api.telegram.org/bot<jeton>/getUpdates dans un navigateur : le nombre après \"chat\":{\"id\": est l'identifiant (négatif pour un groupe).")}</label><div class="ligne">${secret("telegramChat", SRV.cles.telegramChat ? "enregistré : inchangé si tu laisses vide" : "", 'id="k7"')}</div></div>
+    <p class="note">Enregistrées sur ta machine seulement (configuration/secrets.json). Chaque clé ne part que vers son site. L'outil reste à 75 % des limites de C411 ; YggReborn et V3X sont interrogés au plus une fois toutes les 6 s (10 par minute, à la demande du support de YggReborn : leurs limites sont partagées avec ta navigation, Prowlarr ou cross-seed), avec une pause automatique si un tracker demande de ralentir.</p>`,
+  plex: () => `<h2>Plex ${facultatif}</h2>
+    <p class="intro">Avec Plex, tes fichiers sont identifiés d'après ce que Plex en sait déjà : c'est plus fiable que leur nom.</p>
+    <div class="champ"><span class="lib">Identification</span><span class="seg"><button type="button" data-plex="sans" class="${F.plex.mode === "sans" ? "a" : ""}">D'après le nom des fichiers</button><button type="button" data-plex="avec" class="${F.plex.mode === "avec" ? "a" : ""}">Avec Plex</button></span></div>
+    ${F.plex.mode === "avec" ? `<div class="champ"><label for="p1">Adresse de Plex</label>${champ("plex.url", 'id="p1" placeholder="http://192.168.1.50:32400" inputmode="url"')}</div>
+    <div class="champ"><label for="p2">Jeton Plex ${info("« X-Plex-Token » : dans Plex, ouvre un film → ⋯ → Voir les infos → Voir le XML ; le jeton est à la fin de l'adresse.")}</label><div class="ligne">${secret("plex.jeton", SRV.plex.jeton ? "enregistré : inchangé si tu laisses vide" : SRV.plex.jetonAuto ? "lu dans le fichier de Plex : laisse vide" : "", 'id="p2"')}${test("plex")}</div></div>` : `<p class="note">Rien à régler : un fichier mal reconnu se corrige ensuite à la main (tmdb-corrections.txt).</p>`}`,
+  auto: () => { const bloque = rangementBloque(), actif = F.ranger === "oui" && !bloque; return `<h2>Automatismes ${facultatif}</h2>
+    <p class="intro">Ce que l'outil fait tout seul, sans que tu lances une action. Sur une nouvelle installation, tout est désactivé.</p>
+    <div class="champ"><span class="lib">Rangement des séries ${info("Vérifié toutes les 30 secondes. La série est identifiée sur TMDB ; en cas de doute, rien n'est déplacé. C'est qBittorrent qui déplace le torrent : le partage continue. Un animé va dans Séries/Animés/<Titre> seulement si le dossier Animés existe déjà.")}</span>
+      <span class="seg"><button type="button" data-ranger="non" class="${actif ? "" : "a"}"${bloque ? " disabled" : ""}>Désactivé</button><button type="button" data-ranger="oui" class="${actif ? "a" : ""}"${bloque ? " disabled" : ""}>Activé</button></span>
+      <div class="aide">${bloque || (actif ? "Une série ajoutée à qBittorrent dans ton dossier Films, sans catégorie, est déplacée dans Séries/&lt;Titre&gt;/Saison N, à côté de ses saisons si tu l'as déjà. Les films ne bougent pas." : "Rien n'est déplacé. Sur Rechercher, « + qBittorrent » te laisse choisir le dossier d'une série.")}</div></div>
+    <div class="champ" style="margin-top:18px"><label for="maj">Mise à jour de la base ${info("L'outil lance lui-même « Mettre à jour la base du NAS » : seuls les fichiers nouveaux ou modifiés sont analysés. Si une autre action tourne à ce moment-là, la mise à jour attend qu'elle soit finie. Si l'outil est arrêté à l'heure choisie, elle n'est pas rattrapée.")}</label>
+      <div class="ligne"><select class="saisie" id="maj" data-f="maj.mode" style="max-width:210px"><option value="jamais"${F.maj.mode === "jamais" ? " selected" : ""}>Jamais (à la main)</option><option value="semaine"${F.maj.mode === "semaine" ? " selected" : ""}>Chaque semaine</option><option value="jour"${F.maj.mode === "jour" ? " selected" : ""}>Chaque jour</option></select>
+      ${F.maj.mode === "semaine" ? `<span>le</span><select class="saisie" data-f="maj.jour" style="max-width:130px" aria-label="Jour">${JOURS.map((j, i) => `<option value="${i}"${String(i) === String(F.maj.jour) ? " selected" : ""}>${j}</option>`).join("")}</select>` : ""}
+      ${F.maj.mode !== "jamais" ? `<span>à</span><input class="saisie court" data-f="maj.heure" value="${esc(F.maj.heure)}" placeholder="23:30" inputmode="numeric" aria-label="Heure (exemple : 23:30)" style="max-width:110px">` : ""}</div>
+      <div class="aide">${F.maj.mode === "jamais" ? "Tu la lances toi-même depuis le tableau de bord, quand tu as ajouté des fichiers." : "Lancée par l'outil, sans tâche planifiée à créer sur la machine. Choisis une heure où tu ne t'en sers pas."}</div></div>
+    ${partageHtml()}`; },
+  apparence: () => { const noms = liensAccueil(); return `<h2>Apparence ${facultatif}</h2>
+    <p class="intro">Le décor suit le vrai lever et le vrai coucher du soleil du lieu choisi. Tout est calculé par ton navigateur, sans Internet.</p>
+    <div class="champ"><label for="ville">Lieu du ciel</label><div class="ligne"><select class="saisie" id="ville" data-f="ville" style="max-width:230px">${Object.keys(VILLES).map((v) => `<option value="${v}"${v === F.ville ? " selected" : ""}>${v}</option>`).join("")}<option value="${AUTRE}"${F.ville === AUTRE ? " selected" : ""}>Autre (latitude, longitude)…</option></select>
+      <span class="sous" id="soleil">${esc(texteSoleil())}</span></div></div>
+    ${F.ville === AUTRE ? `<div class="champ"><span class="lib">Coordonnées ${info("En degrés décimaux, comme les donne une carte en ligne : latitude positive au nord, longitude positive à l'est. Exemple pour Paris : 48,86 et 2,35.")}</span><div class="ligne">
+      <input class="saisie court" data-f="lat" value="${esc(F.lat)}" inputmode="decimal" placeholder="latitude" aria-label="Latitude"><input class="saisie court" data-f="lon" value="${esc(F.lon)}" inputmode="decimal" placeholder="longitude" aria-label="Longitude">
+      <input class="saisie" style="max-width:170px" data-f="nomLieu" value="${esc(F.nomLieu)}" placeholder="nom du lieu (facultatif)" aria-label="Nom du lieu"></div></div>` : ""}
+    <div class="champ"><span class="lib">Décor</span><span class="seg"><button type="button" data-decor="afficher" class="${F.decor === "afficher" ? "a" : ""}">Afficher</button><button type="button" data-decor="masquer" class="${F.decor === "masquer" ? "a" : ""}">Masquer</button></span>
+      <div class="aide">Masqué : fond uni, aucune animation, sur toutes les pages et tous les appareils. Le mode jour / nuit reste.</div></div>
+    <div class="champ"><span class="lib">Liens de l'accueil ${SRV.vierge ? "" : info("Ils se modifient dans configuration/reglages.json (« liens »), puis en redémarrant l'interface.")}</span><div class="ligne">${noms.map((n) => `<span class="pastille">${esc(n)} ↗</span>`).join("") || `<span class="sous">aucun</span>`}${SRV.vierge && noms.length ? `<span class="sous">d'après les adresses saisies</span>` : ""}</div></div>`; },
+  equipement: () => { const E = F.E; const sous = (k, lib, extra = "") => `<span>${lib} ${seg(k, OUI_NON)}${extra}</span>`;
+    return `<h2>Ton équipement ${facultatif}</h2>
+    <p class="intro">Les notes vidéo et audio sont les mêmes pour tout le monde. Tes réponses règlent ce qui compte chez toi : ce que ton écran et ton appareil lisent sans conversion. Chaque question peut rester sur « Je ne sais pas ».</p>
+    <div class="ligne"><button type="button" class="bouton petit" id="ouvrir-ia" aria-expanded="${S.iaOuverte}">${S.iaOuverte ? "Fermer l'aide IA" : "Remplir avec une IA"}</button><span class="sous">Tu donnes le modèle de ton écran, une IA répond aux questions techniques, tu vérifies.</span></div>
+    ${S.iaOuverte ? `<div class="panneau-ia"><ol>
+      <li><h3>Ton matériel</h3><div class="ligne"><input class="saisie" style="flex:1 1 240px" data-f="E.ecran" placeholder="Écran : marque et modèle" value="${esc(E.ecran)}" aria-label="Écran : marque et modèle"><input class="saisie" style="flex:1 1 240px" data-f="E.appareil" placeholder="Appareil de lecture (télé, box, clé HDMI…)" value="${esc(E.appareil)}" aria-label="Appareil de lecture"></div></li>
+      <li><h3>Copie ce texte dans l'IA de ton choix</h3><textarea id="ia-texte" rows="9" readonly aria-label="Texte à copier">${esc(Equipement.texteIA(E.ecran, E.appareil, E.lecteurs))}</textarea><div class="ligne" style="margin-top:6px"><button type="button" class="bouton petit" id="ia-copier">Copier</button></div></li>
+      <li><h3>Colle sa réponse ici</h3><textarea id="ia-reponse" rows="5" placeholder="TAILLE_POUCES = … ; sûr" aria-label="Réponse de l'IA">${esc(S.iaTexte)}</textarea>
+        <div class="ligne" style="margin-top:6px"><button type="button" class="bouton petit principal" id="ia-remplir">Remplir le questionnaire</button><span class="sous" id="ia-bilan">${esc(S.iaBilan)}</span></div></li></ol>
+      <p class="note" style="margin-top:8px">L'IA donne seulement des faits sur ton matériel. Les calculs et le profil restent ceux de l'outil. Rien n'est envoyé par l'outil : c'est toi qui copies et colles.</p></div>` : ""}
+    <div style="margin-top:8px">
+    <h3 class="groupe">Ton écran</h3>
+    <div class="q"><span class="lib">Écran ${info("Deux distances sont calculées d'après la taille. Jusqu'à la première (vue de 10/10), la 4K est nette pour tout le monde. Jusqu'à la seconde (limite de l'œil mesurée en 2025), elle reste visible pour une bonne vue. Au-delà, plus personne ne la sépare du 1080p.")}</span><div class="sousq"><span><input class="saisie court" data-f="E.taille" value="${esc(E.taille)}" inputmode="decimal" aria-label="Taille en pouces"> pouces${marqueIA("taille")}</span><span>regardé à <input class="saisie court" data-f="E.distance" value="${esc(E.distance)}" inputmode="decimal" aria-label="Distance en mètres"> m</span><span class="sous">vide = je ne sais pas</span></div></div>
+    <div class="q"><span class="lib">Définition</span><div>${seg("def", [["1080", "1080p"], ["4k", "4K"]])}</div></div>
+    <div class="q"><span class="lib">HDR ${info("HDR10 ou HDR10+ : l'écran affiche-t-il le HDR ? HDR10+ et HLG ne changent aucune note, ils ne sont pas demandés.")}</span><div>${seg("hdr", OUI_NON)}</div><div class="aide-q">Écran HDR peu lumineux (moins de 500 nits environ, souvent l'entrée de gamme) : le HDR s'y distingue peu du SDR. Dans ce cas, choisis plutôt « SDR préféré » dans le profil.</div></div>
+    <div class="q"><span class="lib">Dolby Vision ${info("Un fichier en Dolby Vision sans HDR10 s'affiche avec des couleurs fausses (vert / violet) sur un écran qui ne le lit pas.")}</span><div>${seg("dv", OUI_NON)}</div></div>
+    <div class="q suite"><span class="lib"></span><div class="sousq">${sous("dvp7", "dont le profil 7 (double couche des remux UHD)")}</div><div class="aide-q">Profil 7 non lu : l'image s'affiche en HDR10 seulement, ou avec des couleurs fausses selon l'appareil.</div></div>
+    <div class="q"><span class="lib">3D ${info("Côte à côte, dessus-dessous, Blu-ray 3D. Les télés récentes ne la lisent plus. « Je ne sais pas » compte comme « Non ».")}</span><div>${seg("d3", OUI_NON)}</div></div>
+    <h3 class="groupe">Ton appareil de lecture</h3>
+    <div class="q"><span class="lib">Tu regardes avec ${info("Plusieurs choix possibles. Kodi, VLC et Infuse lisent presque tout eux-mêmes : les réponses qui s'en déduisent sont remplies (« déduit de ton lecteur »), et restent modifiables.")}</span><div class="coches">${Equipement.LECTEURS.map(([k, l]) => `<label><input type="checkbox" data-lecteur="${k}"${E.lecteurs.includes(k) ? " checked" : ""}> ${esc(l)}</label>`).join("")}</div></div>
+    <div class="q suite"><span class="lib"></span><div class="sous">Ce que ton appareil lit lui-même, sans conversion par le serveur (Plex, Jellyfin) :</div></div>
+    <div class="q"><span class="lib">Vidéo ${info("L'appareil qui lit le fichier : la télé elle-même, une box, une clé HDMI…")}</span><div class="sousq">${sous("av1", "l'AV1")}</div></div>
+    <div class="q suite"><span class="lib"></span><div class="sousq">${sous("h10", "le H.264 en 10 bits (animés)")}</div></div>
+    <div class="q suite"><span class="lib"></span><div class="sousq">${sous("avi", "les .avi")}</div></div>
+    <div class="q"><span class="lib">Audio</span><div class="sousq">${sous("dts", "le DTS")}</div></div>
+    <div class="q suite"><span class="lib"></span><div class="sousq">${sous("opus", "l'Opus")}</div></div>
+    <div class="q suite"><span class="lib"></span><div class="sousq">${sous("hd", "le TrueHD et le DTS-HD MA tels quels (HDMI eARC)")}</div><div class="aide-q">Barre de son en HDMI ARC (sans « e ») : en général « Non ». Plex convertit alors le son, ou n'envoie que sa version simplifiée.</div></div>
+    <div class="q"><span class="lib">Sous-titres</span><div class="sousq">${sous("pgs", "en image (PGS, VobSub)")}</div><div class="aide-q">Souvent « Non » avec Plex : pour les afficher (même les forcés d'un film en VFF), Plex convertit toute la vidéo. Les sous-titres en texte (SRT, ASS) n'ont pas ce problème.</div></div>
+    <h3 class="groupe">Tes goûts</h3>
+    <div class="q"><span class="lib">Son</span><div>${seg("son", [["tv", "Télé"], ["barre", "Barre de son"], ["51", "5.1"], ["atmos", "Ampli Atmos"]])}</div></div>
+    <div class="q"><span class="lib">Priorité</span><div>${seg("priorite", [["place", "Gagner de la place"], ["equilibre", "Équilibre"], ["qualite", "Qualité d'abord"]])}</div></div>
+    </div>
+    ${resultatHtml()}`; },
+  fin: () => {
+    const c = Equipement.conseiller(F.E, Note.v2), m = etatMdp(), l = (b, etat, t) => `<li><b>${b}</b><span class="${etat}">${etat === "ok" ? "✓" : etat === "manque" ? "!" : "–"}</span><span>${t}</span></li>`;
+    const teste = (cle) => (S.tests[cle]?.etat === "ok" ? "vérifiée" : S.tests[cle]?.etat === "ko" ? "test raté" : "non testée");
+    const mdp = F.mdp1 ? (m[0] === "vert" ? ["ok", SRV.motDePasse ? "sera remplacé" : "défini"] : ["manque", "à corriger (étape 1)"]) : SRV.motDePasse ? ["ok", "inchangé"] : SRV.premier ? ["manque", "à choisir (étape 1)"] : ["non", "aucun : interface ouverte à ton réseau local"];
+    const url = F.qb.url.trim(), ds = dossiersSaisis(), lieu = lieuChoisi();
+    const cle = (saisie, gardee, nom, t) => (saisie.trim() ? `${nom} ${teste(t)}` : gardee ? `${nom} enregistrée` : null);
+    const cles = [cle(F.tmdb, SRV.cles.tmdb, "TMDB", "tmdb"), cle(F.c411, SRV.cles.c411, "C411", "c411")];
+    return `<h2>${SRV.premier ? "Tout est prêt" : "Récapitulatif"}</h2><p class="intro">Voici ce qui sera enregistré. Tout se modifie plus tard depuis l'accueil, lien « Réglages ».</p>
+    <ul class="recap">${l("Mot de passe", mdp[0], mdp[1])}
+    ${l("qBittorrent", url ? "ok" : "non", url ? `${esc(url)} · connexion ${teste("qbit")}` : "passé : pas de bouton « + qBittorrent » ni de « Remplacer »")}
+    ${l("Dossiers", ds.length ? "ok" : "non", ds.length ? `${pluriel(ds.length, "dossier")}${S.tests.dossiers?.etat === "ok" ? ` · ${esc(S.tests.dossiers.texte)}` : " · non testés"}` : "aucun : Rechercher seulement")}
+    ${l("Clés", cles.every(Boolean) ? "ok" : SRV.premier ? "manque" : "non", cles.every(Boolean) ? cles.join(" · ") : `il manque ${[cles[0] ? null : "la clé TMDB", cles[1] ? null : "la clé C411"].filter(Boolean).join(" et ")}${cles.filter(Boolean).length ? ` · ${cles.filter(Boolean).join("")}` : ""}`)}
+    ${(() => { const t = [cle(F.ygg, SRV.cles.ygg, "YggReborn", "ygg"), cle(F.yggCookie, SRV.cles.yggCookie, "cookie Ygg", "ygg"), cle(F.v3x, SRV.cles.v3x, "V3X", "v3x")].filter(Boolean).map((x) => x.replace(/^cookie Ygg (non testée|vérifiée|test raté)$/, "cookie Ygg"));
+      return l("Autres trackers", t.length ? "ok" : "non", t.length ? t.join(" · ") : "aucun : Rechercher cherche sur C411 seulement"); })()}
+    ${l("Plex", F.plex.mode === "avec" ? "ok" : "non", F.plex.mode === "avec" ? `${esc(F.plex.url.trim() || "http://127.0.0.1:32400")}${S.tests.plex ? ` · connexion ${teste("plex")}` : ""}` : "sans Plex : identification d'après le nom des fichiers")}
+    ${l("Automatismes", (F.ranger === "oui" && !rangementBloque()) || F.maj.mode !== "jamais" || partageActif() ? "ok" : "non", `rangement des séries ${F.ranger === "oui" && !rangementBloque() ? "activé" : "désactivé"} · base mise à jour ${F.maj.mode === "jamais" ? "à la main" : `chaque ${F.maj.mode === "jour" ? "jour" : JOURS[+F.maj.jour]} à ${esc(F.maj.heure)}`} · partage automatique ${partageActif() ? (trackersPartage().length ? `sur ${TRACKERS_PARTAGE.filter(([k]) => trackersPartage().includes(k)).map(([, n]) => n).join(", ")}` : "activé, mais aucun tracker coché") : "désactivé"}`)}
+    ${l("Apparence", "ok", `ciel de ${esc(lieu ? lieu.nom : "?")} · décor ${F.decor === "masquer" ? "masqué" : "affiché"}`)}
+    ${l("Ton équipement", c.profil || c.criteres ? "ok" : "non", c.profil ? `profil « ${Equipement.NOM_PROFIL} » par défaut` : c.criteres ? "critères d'équipement renseignés · pas de profil créé" : "non renseigné : profils de base neutres")}</ul>
+    ${SRV.premier ? `<p class="note">Prochaine étape : sur la page LibraryScore (tuile de l'accueil), « Mettre à jour la base du NAS » (première analyse de tes fichiers, longue), puis « Ma bibliothèque ».</p>` : `<p class="note">Un changement d'adresse, de dossier, de clé C411 ou d'automatisme redémarre l'interface (quelques secondes). Le reste s'applique tout de suite.</p>`}`; },
+};
+
+function dessiner() {
+  if (!SRV) return;
+  const e = ETAPES[S.etape], dernier = S.etape === ETAPES.length - 1;
+  document.title = SRV.premier ? "Configuration" : "Réglages";
+  $("titre").textContent = !SRV.premier ? "Réglages" : dernier ? "C'est prêt" : "Bienvenue";
+  $("sous").textContent = `${SRV.premier ? "Configuration · " : ""}étape ${S.etape + 1} sur ${ETAPES.length} · ${e.titre}`;
+  $("vers-accueil").hidden = SRV.premier;
+  $("etapes").innerHTML = ETAPES.map((x, i) => `<button type="button" class="etape${i === S.etape ? " ici" : S.vues.has(i) ? " fait" : ""}" data-etape="${i}"${i === S.etape ? ' aria-current="step"' : ""}><span class="num">${i !== S.etape && S.vues.has(i) ? "✓" : i + 1}</span><span>${x.titre}${x.facultatif ? "<small>facultatif</small>" : ""}</span></button>`).join("");
+  if (S.attente) { $("carte").innerHTML = `<h2>${esc(S.attente.titre)}</h2><p class="intro">${esc(S.attente.texte)}</p>`; return; }
+  const enreg = `<button type="button" class="bouton principal" id="enregistrer"${S.envoi || SRV.illisible ? " disabled" : ""}>${S.envoi ? "Enregistrement…" : SRV.premier ? "Enregistrer et ouvrir l'accueil" : "Enregistrer"}</button>`;
+  const droite = SRV.premier
+    ? `${e.facultatif ? `<button type="button" class="bouton" data-aller="1">Passer</button>` : ""}${dernier ? enreg : `<button type="button" class="bouton principal" data-aller="1">Continuer →</button>`}`
+    : `${dernier ? "" : `<button type="button" class="bouton" data-aller="1">Continuer →</button>`}${enreg}`;
+  $("carte").innerHTML = (S.erreur ? `<p class="alerte" role="alert">${esc(S.erreur)}</p>` : "") + (S.message ? `<p class="alerte info" role="status">${esc(S.message)}</p>` : "")
+    + (!SRV.premier && SRV.enCours ? `<p class="alerte info">« ${esc(SRV.enCours)} » tourne en ce moment : un changement d'adresse, de dossier ou de clé C411 ne pourra être enregistré qu'à la fin.</p>` : "")
+    + (SRV.illisible ? `<p class="alerte" role="alert"><b>Le fichier des réglages est illisible</b> (configuration/reglages.json${SRV.illisible.ligne ? `, vers la ligne ${SRV.illisible.ligne}` : ""} : souvent une virgule en trop ou un guillemet oublié).<br>
+      ${SRV.illisible.copie ? `En attendant, l'outil utilise sa dernière version lisible, celle du ${esc(dateHeure(SRV.illisible.copie))}.` : "En attendant, l'outil tourne avec les réglages par défaut : pas de dossiers, pas de qBittorrent."} Rien ne sera enregistré par-dessus ce fichier tant qu'il n'est pas réparé.<br>
+      ${SRV.illisible.copie ? `<span class="ligne" style="margin-top:8px"><button type="button" class="bouton petit" id="reprendre"${S.envoi ? " disabled" : ""}>Reprendre la dernière version lisible (${esc(dateHeure(SRV.illisible.copie))})</button><span class="sous">Le fichier illisible sera gardé à côté : reglages.json.illisible</span></span>` : `<span class="sous">Aucune version lisible n'a été gardée : corrige le fichier à la main, puis recharge cette page.</span>`}</p>` : "")
+    + CARTES[e.id]() + `<div class="actions">${S.etape ? `<button type="button" class="bouton" data-aller="-1">← Retour</button>` : ""}<div class="droite">${droite}</div></div>`;
+  document.documentElement.classList.toggle("apercu-sans-decor", F.decor === "masquer");
+}
+function aller(i) {
+  S.etape = Math.min(ETAPES.length - 1, Math.max(0, i)); S.vues.add(S.etape); S.erreur = null; S.message = null;
+  try { history.replaceState(null, "", "#" + ETAPES[S.etape].id); } catch (e) { /* adresse inchangée */ }
+}
+
+// ---------- « Tester » ----------
+const CORPS_TEST = {
+  qbit: () => ({ url: F.qb.url, utilisateur: F.qb.utilisateur, motDePasse: F.qb.motDePasse }),
+  dossiers: () => ({ dossiers: dossiersSaisis() }),
+  tmdb: () => ({ cle: F.tmdb }), c411: () => ({ cle: F.c411 }),
+  ygg: () => ({ cle: F.ygg, cookie: F.yggCookie }), tr4ker: () => ({ cle: F.tr4ker }), v3x: () => ({ cle: F.v3x }),
+  plex: () => ({ url: F.plex.url, jeton: F.plex.jeton }),
+};
+async function tester(cle) {
+  S.tests[cle] = { etat: "encours" }; dessiner();
+  let r;
+  try {
+    const rep = await fetch("/api/reglages/tester", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ quoi: cle, ...CORPS_TEST[cle]() }) });
+    const j = await rep.json().catch(() => ({}));
+    r = rep.ok ? { etat: j.ok ? "ok" : "ko", texte: j.texte || "" } : { etat: "ko", texte: j.erreur || `erreur HTTP ${rep.status}` };
+  } catch (e) { r = { etat: "ko", texte: "l'interface ne répond pas" }; }
+  if (S.tests[cle]?.etat === "encours") { S.tests[cle] = r; dessiner(); } // une saisie entre-temps a annulé ce test
+}
+function oublierTest(cle) { if (S.tests[cle]) { delete S.tests[cle]; const el = $("test-" + cle); if (el) el.innerHTML = ""; const b = document.querySelector(`[data-test="${cle}"]`); if (b) b.disabled = false; } }
+
+// ---------- Enregistrement ----------
+async function enregistrer() {
+  const pb = probleme();
+  if (pb) { aller(rang(pb.etape)); S.erreur = pb.texte; dessiner(); return; }
+  const lieu = lieuChoisi(), mdpChange = !!F.mdp1, apparenceChange = F.decor !== SRV.decor || !SRV.lieu || lieu.lat !== SRV.lieu.lat || lieu.lon !== SRV.lieu.lon;
+  const corps = { prenom: F.prenom, motDePasse: F.mdp1, qbit: F.qb, dossiers: dossiersSaisis(), cles: { tmdb: F.tmdb, c411: F.c411, ygg: F.ygg, yggCookie: F.yggCookie, tr4ker: F.tr4ker, v3x: F.v3x, telegramJeton: F.telegramJeton, telegramChat: F.telegramChat },
+    plex: F.plex, lieu, decor: F.decor, equipement: F.E,
+    ignores: F.ignores, ranger: F.ranger === "oui" && !rangementBloque(), partage: { actif: partageActif(), trackers: F.partage.trackers },
+    maj: F.maj.mode === "jamais" ? { mode: "jamais" } : { mode: F.maj.mode, jour: +F.maj.jour, heure: F.maj.heure } };
+  S.envoi = true; S.erreur = null; S.message = null; dessiner();
+  let rep, j;
+  try {
+    rep = await fetch("/api/reglages", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+    j = await rep.json().catch(() => ({}));
+  } catch (e) { S.envoi = false; S.erreur = "L'interface ne répond pas : rien n'a été enregistré."; dessiner(); return; }
+  S.envoi = false;
+  if (!rep.ok) { if (j.etape && rang(j.etape) >= 0) aller(rang(j.etape)); S.erreur = j.erreur || `Enregistrement refusé (erreur HTTP ${rep.status}).`; dessiner(); return; }
+  // profil conseillé par le questionnaire : choisi dans ce navigateur aussi (pages Rechercher et Ma bibliothèque)
+  if (j.profil) { try { localStorage.setItem("recherche-profil", JSON.stringify({ nom: j.profil.nom, r: j.profil.r, v: 2 })); } catch (e) { /* navigation privée */ } }
+  const suite = j.premier ? "/" : null;
+  if (j.redemarrage) { attendreRedemarrage(suite); return; }
+  if (suite) { location.href = suite; return; }
+  if (mdpChange || apparenceChange) { location.reload(); return; } // nouveau mot de passe à redonner au navigateur ; nouveau ciel ou décor à recharger
+  await charger(); S.message = "Réglages enregistrés."; dessiner();
+}
+// Réglages illisibles : remettre la dernière version lisible (le serveur garde le fichier illisible à côté), puis attendre le redémarrage
+async function reprendre() {
+  S.envoi = true; S.erreur = null; dessiner();
+  let rep, j;
+  try { rep = await fetch("/api/reglages/reprendre", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); j = await rep.json().catch(() => ({})); }
+  catch (e) { S.envoi = false; S.erreur = "L'interface ne répond pas : rien n'a été modifié."; dessiner(); return; }
+  S.envoi = false;
+  if (!rep.ok) { S.erreur = j.erreur || `Reprise refusée (erreur HTTP ${rep.status}).`; dessiner(); return; }
+  attendreRedemarrage(null);
+}
+// L'interface redémarre (adresse, dossier, clé C411 ou automatisme modifiés) : on attend qu'elle réponde à nouveau
+function attendreRedemarrage(suite) {
+  S.attente = { titre: "Réglages enregistrés", texte: "L'interface redémarre pour les appliquer : quelques secondes…" }; dessiner();
+  const t0 = Date.now();
+  const essai = async () => {
+    try { await fetch("/theme.css", { cache: "no-store", credentials: "omit" }); location.href = suite || location.pathname + location.hash; return; } catch (e) { /* pas encore revenue */ }
+    if (Date.now() - t0 > 30000) { S.attente = { titre: "Réglages enregistrés", texte: "L'interface ne répond pas encore. Si tu l'as lancée à la main, relance-la ; puis recharge cette page." }; dessiner(); }
+    setTimeout(essai, 1500);
+  };
+  setTimeout(essai, 2500);
+}
+
+// ---------- Événements ----------
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("button"); if (!b || !SRV || b.hasAttribute("data-bascule-theme")) return;
+  if (b.dataset.etape !== undefined) aller(+b.dataset.etape);
+  else if (b.dataset.aller) { aller(S.etape + +b.dataset.aller); scrollTo(0, 0); }
+  else if (b.id === "enregistrer") { enregistrer(); return; }
+  else if (b.id === "reprendre") { reprendre(); return; }
+  else if (b.dataset.ranger) F.ranger = b.dataset.ranger;
+  else if (b.dataset.partageAuto) F.partage.actif = b.dataset.partageAuto;
+  else if (b.dataset.test) { tester(b.dataset.test); return; }
+  else if (b.dataset.plex) { F.plex.mode = b.dataset.plex; delete S.tests.plex; }
+  else if (b.dataset.decor) F.decor = b.dataset.decor;
+  else if (b.dataset.q) { F.E[b.dataset.q] = b.dataset.v || null; delete S.ia[b.dataset.q]; F.E.deduits = F.E.deduits.filter((x) => x !== b.dataset.q); }
+  else if (b.dataset.retirer !== undefined) { F.dossiers.splice(+b.dataset.retirer, 1); delete S.tests.dossiers; }
+  else if (b.id === "ajouter-dossier") { F.dossiers.push({ type: F.dossiers.some((d) => d.type === "films") && !F.dossiers.some((d) => d.type === "series") ? "series" : "films", local: "", qbit: "" }); }
+  else if (b.id === "ouvrir-ia") S.iaOuverte = !S.iaOuverte;
+  else if (b.id === "ia-copier") { const t = $("ia-texte"); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).catch(() => { t.select(); try { document.execCommand("copy"); } catch (e) { /* copie à la main */ } }); b.textContent = "Copié ✓"; return; }
+  else if (b.id === "ia-remplir") {
+    S.iaTexte = $("ia-reponse").value;
+    if (!S.iaTexte.trim()) S.iaBilan = "Colle d'abord la réponse de l'IA.";
+    else {
+      const r = Equipement.lireIA(S.iaTexte);
+      for (const k of Object.keys(r.valeurs)) { F.E[k] = r.valeurs[k]; S.ia[k] = r.marques[k]; F.E.deduits = F.E.deduits.filter((x) => x !== k); }
+      S.iaBilan = r.n ? `${pluriel(r.n, "réponse")} reprise${r.n > 1 ? "s" : ""}${r.doutes ? `, dont ${r.doutes} à vérifier` : ""}. Corrige ce qui est faux avant de continuer.` : "Aucune ligne reconnue : la réponse doit garder le format demandé.";
+    }
+  } else return;
+  dessiner();
+});
+// Saisie : la valeur est gardée tout de suite ; seul ce qui en dépend est mis à jour (la carte n'est pas redessinée : le curseur ne saute pas)
+function saisie(el) {
+  const c = el.dataset.f; if (!c || !F) return;
+  ecrirePar(c, el.value);
+  if (c.startsWith("qb.")) oublierTest("qbit");
+  else if (c.startsWith("dossiers.")) oublierTest("dossiers");
+  else if (c === "tmdb" || c === "c411" || c === "ygg" || c === "tr4ker" || c === "v3x") oublierTest(c);
+  else if (c === "yggCookie") oublierTest("ygg");
+  else if (c.startsWith("plex.")) oublierTest("plex");
+  else if (c === "mdp1" || c === "mdp2") { const m = etatMdp(); $("mdp-etat").innerHTML = m ? `<span class="pastille ${m[0]}">${m[1]}</span>` : ""; }
+  else if (c === "lat" || c === "lon") $("soleil").textContent = texteSoleil();
+  else if (c === "E.taille" || c === "E.distance") { delete S.ia[c.slice(2)]; $("resultat").outerHTML = resultatHtml(); }
+  else if (c === "E.ecran" || c === "E.appareil") $("ia-texte").value = Equipement.texteIA(F.E.ecran, F.E.appareil, F.E.lecteurs);
+}
+document.addEventListener("input", (ev) => { if (ev.target.id === "ia-reponse") S.iaTexte = ev.target.value; else saisie(ev.target); });
+document.addEventListener("change", (ev) => {
+  if (ev.target.dataset.partageTracker && F) { // partage : trackers cochés (22/11/2026, lot 2)
+    const k = ev.target.dataset.partageTracker;
+    F.partage.trackers = ev.target.checked ? [...new Set([...F.partage.trackers, k])] : F.partage.trackers.filter((x) => x !== k);
+    dessiner(); return;
+  }
+  if (ev.target.dataset.lecteur && F) {   // « Tu regardes avec » : lecteurs cochés, puis réponses déduites
+    F.E.lecteurs = Equipement.LECTEURS.map(([k]) => k).filter((k) => document.querySelector(`input[data-lecteur="${k}"]`)?.checked);
+    appliquerDeduction(); dessiner(); return;
+  }
+  const c = ev.target.dataset.f; if (c === "ville" || c === "maj.mode" || /^dossiers\.\d+\.type$/.test(c || "")) { saisie(ev.target); dessiner(); } });
+addEventListener("hashchange", () => { const i = rang(location.hash.slice(1)); if (SRV && i >= 0 && i !== S.etape) { aller(i); dessiner(); } });
+
+// ---------- Chargement ----------
+async function charger() {
+  const rep = await fetch("/api/reglages", { cache: "no-store" });
+  if (!rep.ok) throw new Error(`erreur HTTP ${rep.status}`);
+  SRV = await rep.json();
+  F = formulaire(SRV);
+  S.tests = {}; S.ia = {};
+}
+charger().then(() => {
+  const i = rang(location.hash.slice(1));
+  aller(i >= 0 ? i : 0);
+  if (!SRV.premier) for (let k = 0; k < ETAPES.length; k++) if (k !== S.etape) S.vues.delete(k);
+  dessiner();
+}).catch((e) => { $("sous").textContent = `Réglages illisibles : ${e.message}. Recharge la page.`; });
+</script>
+</body>
+</html>

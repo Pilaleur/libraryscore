@@ -1,0 +1,144 @@
+/* theme.css — couleurs communes à toutes les pages de l'interface.
+   Deux modes : jour (crème, couleurs douces) et nuit (bleu nuit, couleurs vives).
+   Le mode est choisi par theme.js (bouton « Mode jour / Mode nuit », mémorisé dans le navigateur).
+   Chaque projet a sa couleur : <body data-projet="cross-seed"> ou "sante" -> var(--projet), var(--projet-doux). */
+
+:root, [data-theme="jour"] {
+  color-scheme: light;
+  --fond: #faf6ef; --carte: #fffdf9; --texte: #2f2a24; --doux: #7a6c5c; --ligne: #e6dccd;
+  --accent: #2f6f5e; --sur-accent: #ffffff;
+  --vert: #3f7d32; --rouge: #b4442a; --orange: #a86412; --violet: #7a4fa3;
+  --console: #2b2620; --console-texte: #efe7da;
+  --cs: #2f6f5e; --cs-doux: #e3eee9;          /* Cross-seed : sauge */
+  --sante: #a8532a; --sante-doux: #f5e1d3;    /* Santé du NUC : terracotta */
+  /* tuiles de l'accueil : pleines et colorées le jour, sombres et bordées la nuit */
+  --cs-tuile: #e3eee9; --cs-tuile-bord: #e3eee9; --cs-icone: #fffdf9;
+  --sante-tuile: #f5e1d3; --sante-tuile-bord: #f5e1d3; --sante-icone: #fffdf9;
+}
+[data-theme="nuit"] {
+  color-scheme: dark;
+  --fond: #0f172a; --carte: #1e293b; --texte: #e2e8f0; --doux: #94a3b8; --ligne: #334155;
+  --accent: #38bdf8; --sur-accent: #0f172a;
+  --vert: #4ade80; --rouge: #f87171; --orange: #fb923c; --violet: #a78bfa;
+  --console: #020617; --console-texte: #cbd5e1;
+  --cs: #22d3ee; --cs-doux: #164e63;          /* Cross-seed : turquoise */
+  --sante: #fb923c; --sante-doux: #7c2d12;    /* Santé du NUC : orange */
+  --cs-tuile: #1e293b; --cs-tuile-bord: #334155; --cs-icone: #164e63;
+  --sante-tuile: #1e293b; --sante-tuile-bord: #334155; --sante-icone: #7c2d12;
+}
+
+body { background: var(--fond); color: var(--texte); transition: background-color .2s, color .2s; }
+[data-projet="cross-seed"] { --projet: var(--cs); --projet-doux: var(--cs-doux); --projet-tuile: var(--cs-tuile); --projet-tuile-bord: var(--cs-tuile-bord); --projet-icone: var(--cs-icone); }
+[data-projet="sante"] { --projet: var(--sante); --projet-doux: var(--sante-doux); --projet-tuile: var(--sante-tuile); --projet-tuile-bord: var(--sante-tuile-bord); --projet-icone: var(--sante-icone); }
+
+/* Pastille de couleur du projet devant le titre de ses pages */
+body[data-projet] h1::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--projet); margin-right: 9px; vertical-align: 2px; }
+
+.retour { font-size: 13px; text-decoration: none; color: var(--doux); }
+.retour:hover { color: var(--projet, var(--accent)); }
+.bouton-theme { font: inherit; font-size: 12px; border: 1px solid var(--ligne); background: var(--carte); color: var(--texte); border-radius: 20px; padding: 4px 11px; cursor: pointer; white-space: nowrap; }
+.bouton-theme:hover { border-color: var(--projet, var(--accent)); }
+
+/* ---------- Décor de fond : plage le jour, lune et étoiles la nuit (construit par theme.js) ----------
+   Fixe derrière le contenu, sous un voile de la couleur du fond. Plus discret hors de l'accueil.
+   <body data-decor="plein"> = décor complet (accueil). Rien à faire sur les autres pages.
+   Animations : scintillement lent des étoiles, une vague toutes les 1 à 2 min, un événement rare toutes les 2 à 6 min. */
+:root, [data-theme="jour"] {
+  --voile: rgba(250, 246, 239, .45); --d-soleil: #f6d27a; --d-mer: #49b5ce; --d-reflet: #ffffff; --d-sable: #efc57b;
+  --d-ecume: #ffffff; --d-mouille: #d4a65d; --d-nappe: #8cd5e6; --d-lune: #e2e8f0; --d-etoile: #e2e8f0;
+}
+[data-theme="nuit"] {
+  --voile: rgba(15, 23, 42, .42); --d-mer: #215790; --d-reflet: #cbd5e1; --d-sable: #333a4e;
+  --d-ecume: #83a2c0; --d-mouille: #283042; --d-nappe: #326ca3;
+}
+/* Accueil : décor plus vif (les couleurs du ciel, de la mer et du sable sont dans le tableau DECOR de theme.js) */
+[data-theme="jour"] body[data-decor="plein"] { --d-mouille: #d29e4e; --d-nappe: #7fd2e4; }
+[data-theme="nuit"] body[data-decor="plein"] { --d-mouille: #2e3548; --d-nappe: #3672ad; }
+body { --d-mer-force: .85; --d-sable-force: .9; }
+body[data-decor="plein"] { --d-mer-force: .9; --d-sable-force: .95; }
+.decor { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; opacity: var(--decor-force, .75); --mer-h: clamp(150px, 32vh, 320px); --astre: clamp(120px, 14vw, 220px); }
+body[data-decor="plein"] { --decor-force: 1; }
+body:not([data-decor="plein"]) .decor { --astre: clamp(80px, 7vw, 110px); } /* pages de travail : soleil / lune plus petits, au-dessus des barres */
+.decor > * { position: absolute; }
+.decor-ciel { inset: 0; width: 100%; height: 100%; }
+.decor-place { top: 3vh; right: 5vw; width: var(--astre); height: var(--astre); visibility: hidden; } /* place du soleil et de la lune (repère invisible) */
+.decor-astres { inset: 0; width: 100%; height: 100%; }
+.decor-fond, .decor-lueur, .decor-ombre { inset: 0; opacity: 0; }
+.decor-degrade { inset: 0; } /* léger dégradé du ciel et brume d'horizon (couleurs posées par theme.js) */
+.decor .lignes-mer { stroke: #ffffff; stroke-linecap: round; }
+.decor .lignes-mer.moitie line.j { visibility: hidden; } /* accueil, la nuit : une petite vague sur deux */
+.decor .rangee { animation: derive-mer 1200s linear infinite; } /* petites vagues de la mer : dérive très lente, calculée par le navigateur */
+@keyframes derive-mer { from { transform: translateX(var(--de)); } to { transform: translateX(var(--a)); } } /* couches de couleur utilisées seulement pendant un lever ou un coucher */
+.decor-plage { left: 0; bottom: 0; width: 100%; height: var(--mer-h); overflow: visible; }
+.decor-voile { inset: 0; background: var(--voile); transition: background-color .8s; }
+.decor .soleil { fill: var(--d-soleil); opacity: .55; transition: opacity 4s ease-in-out; }
+.decor .halo { fill: var(--d-soleil); opacity: .14; transition: opacity 4s ease-in-out; }
+.decor .lune { fill: var(--d-lune); opacity: .85; }
+.decor .halo-lune { fill: var(--d-lune); opacity: .06; }
+.decor .mer { fill: var(--d-mer); opacity: var(--d-mer-force); transition: fill .8s; }
+.decor .reflet { fill: none; stroke: var(--d-reflet); stroke-width: 2; opacity: .25; transition: opacity 5s ease-in-out; }
+.decor .sable { fill: var(--d-sable); opacity: var(--d-sable-force); transition: fill .8s; }
+.decor .ecume { fill: none; stroke: var(--d-ecume); stroke-linecap: round; stroke-linejoin: round; }
+.decor .mouille { fill: var(--d-mouille); }
+.decor .nappe { fill: var(--d-nappe); }
+.decor .bulles circle { fill: var(--d-ecume); }
+.decor .scintillements line { stroke: var(--d-reflet); stroke-width: 1.2; stroke-linecap: round; }
+.decor-etoiles { fill: var(--d-etoile); }
+.decor .reflet-lune line { stroke: var(--d-lune); stroke-linecap: round; opacity: .22; }
+.decor .reflet-soleil { opacity: 0; }
+.decor .reflet-soleil line { stroke: #f4a06a; stroke-linecap: round; }
+.decor-jour, .decor-nuit, .decor-etoiles, .decor .reflet-lune { transition: opacity .8s; }
+[data-theme="jour"] .decor-nuit, [data-theme="jour"] .decor-etoiles, [data-theme="jour"] .decor .reflet-lune { opacity: 0; }
+[data-theme="nuit"] .decor-jour { opacity: 0; }
+[data-theme="nuit"] .decor .reflet { opacity: .1; }
+
+/* Pendant un lever ou un coucher, les couleurs de la page suivent le ciel image par image (theme.js) :
+   aucun fondu CSS en plus, sinon il retarderait les couleurs puis les ferait sauter d'un coup à la fin */
+.transition-theme body, .transition-theme body > :not(.decor), .transition-theme body > :not(.decor) * { transition: none !important; }
+.transition-theme .decor, .transition-theme .decor *:not(.rangee) { transition: none !important; } /* le décor aussi suit image par image */
+
+/* Scintillement lent des étoiles (7 à 15 s par cycle, chacune à son rythme) */
+.decor .scintille { animation: scintille 10s ease-in-out infinite; }
+@keyframes scintille { 0%, 100% { opacity: var(--o); } 50% { opacity: calc(var(--o) * .35); } }
+
+/* Événements rares : invisibles au repos, joués par theme.js */
+.decor .ev { opacity: 0; }
+.decor .eclat { animation: none; opacity: 1 !important; transition: opacity 1.5s ease-in-out; }
+.decor.eclat-jour .soleil { opacity: .8; }
+.decor.eclat-jour .halo { opacity: .24; }
+.decor.eclat-jour .reflet { opacity: .7; }
+.decor-filante { stroke: #f1f5f9; stroke-width: 1.6; stroke-linecap: round; }
+.decor .joue-filante { animation: filante 1.8s ease-out; }
+@keyframes filante { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: .9; } 100% { opacity: 0; transform: translate(-240px, 104px); } }
+.decor .satellite circle { fill: #e2e8f0; }
+.decor .joue-satellite { animation: satellite 18s linear; }
+@keyframes satellite { 0% { opacity: 0; transform: translate(0, 0); } 8%, 92% { opacity: .8; } 100% { opacity: 0; transform: translate(var(--dist), -90px); } }
+.decor .mouette path { fill: none; stroke: #5c5145; stroke-width: 2; stroke-linecap: round; }
+.decor .aile { transform-box: fill-box; transform-origin: center; animation: battre .9s ease-in-out infinite alternate; }
+@keyframes battre { to { transform: scaleY(.45); } }
+.decor .joue-mouette { animation: mouette 15s linear; }
+@keyframes mouette { 0% { opacity: 0; transform: translate(0, 0); } 6%, 94% { opacity: .75; } 100% { opacity: 0; transform: translate(var(--dist), -50px); } }
+.decor .joue-bateau { animation: bateau 30s linear; }
+@keyframes bateau { 0% { opacity: 0; transform: translate(0, 0); } 10%, 90% { opacity: .85; } 100% { opacity: 0; transform: translate(var(--dist), 0); } }
+.decor .tangage { transform-box: fill-box; transform-origin: bottom; animation: tangue 3.2s ease-in-out infinite alternate; }
+@keyframes tangue { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+.decor .joue-crabe { animation: crabe 11s ease-in-out; }
+@keyframes crabe { 0% { opacity: 0; transform: translate(0, -10px); } 10% { opacity: .95; transform: translate(0, 0); } 38%, 62% { transform: translate(46px, var(--cy)); } 90% { opacity: .95; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(0, -10px); } }
+.decor .patte { transform-box: fill-box; transform-origin: top; animation: patte .22s ease-in-out infinite alternate; }
+@keyframes patte { to { transform: rotate(16deg); } }
+.decor .pince { transform-box: fill-box; transform-origin: bottom; animation: pince 1.4s ease-in-out infinite alternate; }
+@keyframes pince { to { transform: rotate(-12deg); } }
+@media (prefers-reduced-motion: reduce) { .decor .scintille, .decor .aile, .decor .patte, .decor .pince, .decor .tangage, .decor .rangee { animation: none; } }
+
+
+/* ---------- Téléchargement semi-automatique (24/11/2026) : fenêtre « Suivre… » (suivis.js), commune à Ma bibliothèque et Rechercher ---------- */
+.pop-suivi { border: 1px solid var(--projet, var(--accent)); border-radius: 10px; padding: 10px 12px; background: var(--carte); box-shadow: 0 6px 18px rgb(0 0 0 / .14); font-size: 13px; display: flex; flex-direction: column; gap: 7px; max-width: 520px; margin-top: 8px; text-align: left; }
+.pop-suivi label { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.pop-suivi select { font: inherit; font-size: 13px; font-weight: 600; padding: 2px 6px; border: 1px solid var(--ligne); border-radius: 6px; background: var(--fond); color: var(--texte); max-width: 100%; }
+.pop-suivi .boutons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.pop-suivi .boutons button { font: inherit; font-size: 12px; border: 1px solid var(--ligne); background: var(--carte); color: var(--texte); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.pop-suivi .boutons button.principal { border-color: var(--projet, var(--accent)); background: var(--projet, var(--accent)); color: var(--sur-accent); font-weight: 600; }
+.pop-suivi .avert { color: var(--orange); font-size: 12px; }
+.pop-suivi .sous { color: var(--doux); font-size: 12px; }
+.b.suivi { border-color: var(--projet, var(--accent)); color: var(--projet, var(--accent)); font-weight: 600; }
+.b.auto { background: var(--projet, var(--accent)); border-color: var(--projet, var(--accent)); color: var(--sur-accent); font-weight: 600; }

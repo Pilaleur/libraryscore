@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Base du NAS</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",sans-serif;font-size:14px;background:var(--fond);color:var(--texte);overflow-x:hidden}
+a{color:var(--accent)}
+.page{max-width:1280px;margin:0 auto;padding:16px}
+.haut{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+h1{font-size:21px;margin:0 0 2px}.intro{color:var(--doux);margin:0 0 12px}
+.barre{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--fond) 82%,transparent);backdrop-filter:blur(8px);padding:10px 0;border-bottom:1px solid var(--ligne);margin-bottom:12px}
+.f{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.f button{border:1px solid var(--ligne);background:var(--carte);color:var(--texte);border-radius:20px;padding:5px 11px;cursor:pointer;font:inherit;font-size:13px}
+.f button.a{background:var(--projet);color:var(--sur-accent);border-color:transparent}
+.f .lib{color:var(--doux);font-size:12px;align-self:center;margin-right:2px}
+input[type=search]{width:100%;max-width:420px;padding:7px 10px;border:1px solid var(--ligne);border-radius:6px;background:var(--carte);color:var(--texte);font:inherit}
+.compteur{color:var(--doux);font-size:13px;margin-left:10px}
+.el{background:var(--carte);border:1px solid var(--ligne);border-radius:8px;padding:10px 12px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.6fr) minmax(0,1.3fr);gap:6px 18px}
+@media (max-width:860px){.el{grid-template-columns:minmax(0,1fr)}}
+.titre{font-weight:600}.titre a{color:inherit}.an{color:var(--doux);font-weight:400}
+.sous{color:var(--doux);font-size:12px;overflow-wrap:anywhere}
+.b{display:inline-block;font-size:11px;font-weight:600;border-radius:20px;padding:1px 8px;border:1px solid currentColor;margin:2px 4px 2px 0;white-space:nowrap}
+.vert{color:var(--vert)}.rouge{color:var(--rouge)}.orange{color:var(--orange)}.doux{color:var(--doux)}.violet{color:var(--violet)}.bleu{color:var(--accent)}
+.alerte{color:var(--orange);font-size:12px;margin-top:3px}
+.groupe{cursor:pointer}.groupe:hover{border-color:var(--accent)}
+.eps{grid-column:1/-1;border-top:1px dashed var(--ligne);margin-top:6px;padding-top:6px}
+.ep{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.6fr) minmax(0,1.3fr);gap:4px 18px;padding:4px 0;border-bottom:1px dashed var(--ligne)}
+.ep:last-child{border-bottom:0}
+@media (max-width:860px){.ep{grid-template-columns:minmax(0,1fr)}}
+.plus[hidden]{display:none}.plus{display:block;margin:12px auto;border:1px solid var(--ligne);background:var(--carte);color:var(--texte);border-radius:6px;padding:8px 16px;cursor:pointer;font:inherit}
+.vide{color:var(--doux);text-align:center;padding:30px}
+</style>
+</head>
+<body data-projet="cross-seed">
+<div class="page">
+  <div class="haut"><a class="retour" href="/libraryscore/">← LibraryScore</a><button class="bouton-theme" type="button" data-bascule-theme></button></div>
+  <h1>Base du NAS</h1>
+  <p class="intro" id="intro">Chargement…</p>
+  <div class="barre">
+    <div class="f" id="fEtat"></div>
+    <div class="f" id="fType"></div>
+    <input type="search" id="q" placeholder="Rechercher un titre, un fichier, une release…"><span class="compteur" id="compteur"></span>
+  </div>
+  <div id="liste"></div>
+  <button class="plus" id="plus" hidden>Afficher plus</button>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const go = (o) => o ? (o / 1e9).toLocaleString("fr-FR", { maximumFractionDigits: 2 }) + " Go" : "?";
+const quand = (iso) => iso ? new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+const pad = (n) => String(n).padStart(2, "0");
+
+// Catégories d'un fichier
+const aVerifier = (e) => ["approximative", "homonymes", "aucune"].includes(e.analyse?.confiance) || !!e.analyse?.aVerifierPlex;
+const etatsDe = (e) => {
+  const s = new Set();
+  if (aVerifier(e)) s.add("verifier");
+  if (e.qbit && e.qbit.progression >= 100) s.add("partage");
+  else if (e.qbit) s.add("incomplet");
+  else {
+    s.add("hors");
+    const r = e.c411?.recherche;
+    if (r === "trouve") s.add("trouve");
+    else if (r === "introuvable" || r === "non-reconnu") s.add("cherche");
+    else s.add("jamais");
+  }
+  return s;
+};
+let FILTRES = [["", "Tous"], ["verifier", "Identification à vérifier"], ["hors", "Hors qBittorrent"], ["jamais", "Jamais cherchés sur C411"],
+  ["trouve", "Trouvés, à ajouter"], ["cherche", "Cherchés sans résultat"], ["incomplet", "Dans qBittorrent, pas à 100 %"], ["partage", "En partage"]];
+// 18/11/2026 : sans cross-seed (outil diffusé, en-tête « X-Cross-Seed: non » de /api/base), ni filtres ni badges de recherche sur C411
+let AVEC_C411 = true;
+const FILTRES_C411 = new Set(["jamais", "trouve", "cherche"]);
+const TYPES = [["", "Films et séries"], ["films", "Films"], ["series", "Séries"]];
+let filtre = "", type = "", recherche = "", limite = 150, ELEMENTS = [];
+
+// ---------- Présentation ----------
+function badgeConfiance(a) {
+  const c = a?.confiance;
+  if (a?.aVerifierPlex) return `<span class="b orange">fiche Plex à vérifier</span>`;
+  return c === "Plex" ? `<span class="b vert">Plex</span>` : c === "corrigée" ? `<span class="b violet">corrigée à la main</span>` : c === "sûre" ? `<span class="b bleu">reconnue par le nom</span>`
+    : c === "aucune" ? `<span class="b rouge">inconnue de TMDB</span>` : c ? `<span class="b orange">${c === "homonymes" ? "homonymes" : "approximative"} : à vérifier</span>` : "";
+}
+function badgesEtat(e) {
+  const q = e.qbit, r = e.c411?.recherche;
+  if (q && q.progression >= 100) return `<span class="b vert">en partage</span>${q.telecharge ? `<span class="b doux">téléchargé</span>` : ""}`;
+  if (q) return `<span class="b orange">qBittorrent ${q.progression} %</span>`;
+  if (!AVEC_C411) return `<span class="b doux">hors qBittorrent</span>`;
+  return `<span class="b doux">hors qBittorrent</span>` + (r === "trouve" ? `<span class="b violet">trouvé sur C411, à ajouter</span>`
+    : r === "introuvable" ? `<span class="b doux">cherché sans résultat</span>` : r === "non-reconnu" ? `<span class="b doux">non reconnu à la recherche</span>` : `<span class="b rouge">jamais cherché</span>`);
+}
+function oeuvre(e, sansAnnee) {
+  const t = e.analyse?.tmdb;
+  const lien = t ? `https://www.themoviedb.org/${t.type === "tv" ? "tv" : "movie"}/${t.id}` : null;
+  const titre = t ? `${esc(t.titre)}${!sansAnnee && t.annee ? ` <span class="an">(${esc(t.annee)})</span>` : ""}` : `<span class="rouge">${esc(e.nom)}</span>`;
+  const orig = t && t.original && t.original !== t.titre ? `<div class="sous">${esc(t.original)}</div>` : "";
+  return `<div class="titre">${lien ? `<a href="${lien}" target="_blank" rel="noopener">${titre}</a>` : titre}</div>${orig}`;
+}
+function technique(e) {
+  const t = e.analyse?.technique || {}, p = e.analyse?.plex || {};
+  const morceaux = [t.res || (p.resolution ? p.resolution + "p" : null), t.codec, t.hdr, t.source, t.langue, t.audio].filter(Boolean);
+  const duree = t.duree || p.duree;
+  return `<div>${esc(morceaux.join(" · ") || "?")}</div><div class="sous">${go(e.taille)}${duree ? ` · ${duree} min` : ""}${e.analyse?.titreC411 ? `<br>${esc(e.analyse.titreC411)}` : ""}</div>`;
+}
+function alertes(e) {
+  const a = e.analyse?.aVerifierPlex || (aVerifier(e) ? (e.analyse?.alertes || []).find((x) => /TMDB|fiche/i.test(x)) : null);
+  return a ? `<div class="alerte">${esc(a)}</div>` : "";
+}
+function ligneFilm(e) {
+  return `<div class="el"><div>${oeuvre(e)}${badgeConfiance(e.analyse)}${alertes(e)}<div class="sous">${esc(e.rel)}</div></div>
+<div>${technique(e)}</div><div>${badgesEtat(e)}${e.qbit ? `<div class="sous">${esc(e.qbit.nom)}</div>` : e.c411?.release ? `<div class="sous">${esc(e.c411.release)}</div>` : ""}</div></div>`;
+}
+function ligneEpisode(e) {
+  const a = e.analyse || {};
+  return `<div class="ep"><div><b>${a.saison != null && a.episode != null ? `S${pad(a.saison)}E${pad(a.episode)}` : "?"}</b> ${badgeConfiance(a)}${alertes(e)}<div class="sous">${esc(e.nom)}</div></div>
+<div>${technique(e)}</div><div>${badgesEtat(e)}</div></div>`;
+}
+
+// ---------- Regroupement des épisodes par série et saison ----------
+function construire(base) {
+  const films = [], groupes = new Map();
+  for (const e of Object.values(base.fichiers)) {
+    e.etats = etatsDe(e);
+    e.texte = [e.rel, e.analyse?.tmdb?.titre, e.analyse?.tmdb?.original, e.qbit?.nom, e.c411?.release, e.analyse?.titreC411].filter(Boolean).join(" ").toLowerCase();
+    if (e.racine !== "series") { films.push({ type: "films", e, titre: e.analyse?.tmdb?.titre || e.nom }); continue; }
+    const t = e.analyse?.tmdb;
+    const cle = `${t ? t.id : e.rel.split("/").slice(0, -1).join("/")}|${e.analyse?.saison ?? "?"}`;
+    if (!groupes.has(cle)) groupes.set(cle, { type: "series", eps: [], titre: t?.titre || e.rel.split("/")[0], saison: e.analyse?.saison });
+    groupes.get(cle).eps.push(e);
+  }
+  for (const g of groupes.values()) g.eps.sort((a, b) => (a.analyse?.episode ?? 9999) - (b.analyse?.episode ?? 9999) || a.nom.localeCompare(b.nom, "fr"));
+  ELEMENTS = [...films, ...groupes.values()].sort((a, b) => String(a.titre).localeCompare(String(b.titre), "fr") || (a.saison ?? 0) - (b.saison ?? 0));
+}
+const passe = (e) => (!filtre || e.etats.has(filtre)) && (!recherche || e.texte.includes(recherche));
+function afficher() {
+  const visibles = [];
+  for (const el of ELEMENTS) {
+    if (type && el.type !== type) continue;
+    if (el.type === "films") { if (passe(el.e)) visibles.push(el); }
+    else { const eps = el.eps.filter(passe); if (eps.length) visibles.push({ ...el, visibles: eps }); }
+  }
+  const nbFichiers = visibles.reduce((t, el) => t + (el.type === "films" ? 1 : el.visibles.length), 0);
+  $("compteur").textContent = `${visibles.length} éléments, ${nbFichiers} fichiers`;
+  $("liste").innerHTML = visibles.slice(0, limite).map((el, i) => {
+    if (el.type === "films") return ligneFilm(el.e);
+    const e0 = el.eps[0], t = e0.analyse?.tmdb;
+    const nbVerif = el.visibles.filter(aVerifier).length, nbPartage = el.visibles.filter((e) => e.etats.has("partage")).length;
+    return `<div class="el groupe" data-i="${i}"><div><span class="doux">▸</span> ${oeuvre(e0)}<div class="sous">Saison ${el.saison ?? "?"} · ${el.visibles.length}${el.visibles.length !== el.eps.length ? ` sur ${el.eps.length}` : ""} épisodes</div></div>
+<div class="sous">${esc(e0.rel.split("/").slice(0, -1).join("/"))}<br>${go(el.visibles.reduce((s, e) => s + e.taille, 0))}</div>
+<div>${nbPartage ? `<span class="b vert">${nbPartage} en partage</span>` : ""}${el.visibles.length - nbPartage ? `<span class="b doux">${el.visibles.length - nbPartage} hors partage</span>` : ""}${nbVerif ? `<span class="b orange">${nbVerif} à vérifier</span>` : ""}</div>
+<div class="eps" hidden>${el.visibles.map(ligneEpisode).join("")}</div></div>`;
+  }).join("") || `<div class="vide">Aucun résultat.</div>`;
+  $("plus").hidden = visibles.length <= limite;
+  document.querySelectorAll(".groupe").forEach((g) => (g.onclick = (ev) => {
+    if (ev.target.closest("a")) return;
+    const d = g.querySelector(".eps"); d.hidden = !d.hidden; g.querySelector(".doux").textContent = d.hidden ? "▸" : "▾";
+  }));
+}
+function boutons(id, liste, get, set, compte) {
+  $(id).innerHTML = liste.map(([v, l]) => `<button data-v="${v}" class="${get() === v ? "a" : ""}">${esc(l)}${compte ? ` <b>${compte(v)}</b>` : ""}</button>`).join("");
+  $(id).querySelectorAll("button").forEach((b) => (b.onclick = () => { set(b.dataset.v); limite = 150; boutons(id, liste, get, set, compte); afficher(); }));
+}
+
+fetch("/api/base").then((r) => {
+  if (r.headers.get("X-Cross-Seed") === "non") { AVEC_C411 = false; FILTRES = FILTRES.filter(([v]) => !FILTRES_C411.has(v)); }
+  return r.json();
+}).then((base) => {
+  if (base.erreur) { $("intro").textContent = "La base n'est pas encore construite : lance « Mettre à jour la base du NAS »."; return; }
+  construire(base);
+  const R = base.resume;
+  $("intro").textContent = `Mise à jour : ${quand(base.majLe)} — ${R.fichiers} fichiers (${R.films} films, ${R.episodes} épisodes). Clique sur une saison pour voir ses épisodes, sur un titre pour ouvrir sa fiche TMDB.`;
+  const tous = Object.values(base.fichiers);
+  boutons("fEtat", FILTRES, () => filtre, (v) => (filtre = v), (v) => (v ? tous.filter((e) => e.etats.has(v)).length : tous.length));
+  boutons("fType", TYPES, () => type, (v) => (type = v));
+  afficher();
+}).catch((e) => ($("intro").textContent = "Impossible de lire la base : " + e.message));
+$("q").oninput = () => { recherche = $("q").value.trim().toLowerCase(); limite = 150; afficher(); };
+$("plus").onclick = () => { limite += 150; afficher(); };
+</script>
+</body>
+</html>

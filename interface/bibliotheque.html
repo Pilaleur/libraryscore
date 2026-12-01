@@ -1,0 +1,1292 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ma bibliothèque</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+<script src="/note.js"></script>
+<script src="/profils.js"></script>
+<script src="/suivis.js"></script>
+<style>
+/* Ma bibliothèque : onglets (Tout / Qualité insuffisante / Trop lourds / À garder / Remplacements / Suivis), réglages, puis les lignes de chaque groupe.
+   Suivis (lot D, 24/11/2026) : téléchargement semi-automatique (serveur : telechargement-auto.js ; bouton « Suivre… » : suivis.js). */
+:root, [data-theme="jour"] { --groupe-q: #cc2f26; --groupe-p: #e07b0c; }
+[data-theme="nuit"] { --groupe-q: #ef4444; --groupe-p: #f59e0b; }
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",sans-serif;font-size:14px;background:var(--fond);color:var(--texte);overflow-x:hidden;
+  --gris-doux:color-mix(in srgb,var(--doux) 14%,var(--carte));--choisi:color-mix(in srgb,var(--projet) 22%,var(--carte))}
+a{color:var(--accent)}
+header{position:sticky;top:0;z-index:10;background:var(--carte);border-bottom:1px solid var(--ligne);box-shadow:inset 0 3px 0 var(--projet);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+header h1{font-size:18px;margin:0}
+.pages{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.pages a{font-size:13px;text-decoration:none;border:1px solid var(--ligne);border-radius:20px;padding:4px 10px;color:var(--texte);background:var(--fond)}
+.pages a:hover{border-color:var(--accent)}
+.pages a.a{background:var(--projet);color:var(--sur-accent);border-color:transparent}
+button{font:inherit;cursor:pointer;color:var(--texte)}
+button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--projet);outline-offset:2px}
+main{max-width:1200px;margin:0 auto;padding:16px 16px 40px;display:flex;flex-direction:column;gap:14px}
+.carte{background:var(--carte);border:1px solid var(--ligne);border-radius:12px;padding:12px 16px}
+.etat{font-size:13px;color:var(--doux)}
+.etat.erreur{color:var(--rouge)}
+.etat.tmdb{background:var(--gris-doux);border-radius:8px;padding:7px 12px;color:var(--texte)}
+.onglets{display:flex;flex-wrap:wrap;gap:6px}
+.onglet{display:inline-flex;align-items:baseline;gap:6px;background:var(--carte);border:1px solid var(--ligne);border-radius:20px;padding:5px 12px;font-size:13px;line-height:1.3;white-space:nowrap}
+.onglet::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--doux);align-self:center}
+.onglet.q::before{background:var(--groupe-q)}.onglet.p::before{background:var(--groupe-p)}.onglet.o::before{background:var(--vert)}.onglet.n::before{background:var(--ligne)}
+.onglet:hover{border-color:var(--projet)}
+.onglet.choisi{background:var(--choisi);border-color:var(--projet)}
+.onglet .n{font-weight:700;font-variant-numeric:tabular-nums}
+.onglet .lib{color:var(--doux)}.onglet.choisi .lib{color:var(--texte)}
+.reglages{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:13px}
+.reglages b{color:var(--doux);font-weight:600}
+.reglages label{display:flex;gap:5px;align-items:center;cursor:pointer;white-space:nowrap}
+.reglages input[type=number]{width:60px;font:inherit;font-size:13px;padding:2px 5px;border:1px solid var(--ligne);border-radius:6px;background:var(--fond);color:var(--texte)}
+.reglages input[type=search]{min-width:180px;font:inherit;font-size:13px;padding:4px 9px;border:1px solid var(--ligne);border-radius:8px;background:var(--fond);color:var(--texte)}
+.seg{display:flex;border:1px solid var(--ligne);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--carte);padding:5px 11px;font-size:13px}
+.seg button.a{background:var(--projet);color:var(--sur-accent)}
+/* profil (comme la page Rechercher) */
+.profil{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:13px;color:var(--doux)}
+.profil select,.reglages-profil select,.reglages-profil input{font:inherit;font-size:13px;padding:3px 6px;border:1px solid var(--ligne);border-radius:6px;background:var(--fond);color:var(--texte)}
+.profil select{font-weight:600}
+#profil-actions{display:inline-flex;flex-wrap:wrap;gap:6px}
+.petit{font-size:12px;border:1px solid var(--ligne);background:var(--carte);border-radius:6px;padding:3px 9px}
+a.petit{text-decoration:none;color:var(--texte)}a.petit:hover{border-color:var(--projet)}
+/* un profil par dossier (20/11/2026) : pastilles de la vue « Tout », nom du dossier devant le chemin */
+.profil[hidden]{display:none}
+.puces{display:inline-flex;flex-wrap:wrap;gap:6px}
+.puce{font-size:12px;border:1px solid var(--ligne);background:var(--fond);border-radius:20px;padding:3px 10px;font-weight:600}
+.puce span{color:var(--doux);font-weight:400}
+.puce:hover{border-color:var(--projet)}
+.dossier{display:inline-block;font-size:11px;font-weight:600;color:var(--projet);border:1px solid var(--projet);border-radius:4px;padding:0 5px;margin-right:4px}
+.reglages-profil{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 16px;margin-top:2px;padding:10px 12px;border:1px dashed var(--ligne);border-radius:8px;font-size:13px}
+.reglages-profil[hidden]{display:none}
+.reglages-profil label{display:flex;flex-direction:column;gap:3px;white-space:normal;cursor:default;align-items:flex-start;min-width:0}
+.reglages-profil select{max-width:100%}
+.reglages-profil input{width:90px}
+.groupe h2{font-size:15px;margin:0}
+.groupe-tete{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:2px}
+.groupe.q{border-left:4px solid var(--groupe-q)}.groupe.p{border-left:4px solid var(--groupe-p)}
+details.groupe>summary{cursor:pointer;list-style-position:outside}
+details.groupe>summary h2{display:inline}
+.sous{color:var(--doux);font-size:12px;overflow-wrap:anywhere}
+.l{display:grid;grid-template-columns:minmax(0,1fr) 150px 190px 160px;gap:6px 14px;align-items:center;padding:10px 0;border-top:1px dashed var(--ligne)}
+.liste>.l:first-child{border-top:0}
+.l .titre{font-weight:600}
+.l .an{color:var(--doux);font-weight:400}
+.badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.b{font-size:11px;border-radius:4px;padding:1px 6px;border:1px solid var(--ligne);color:var(--doux);white-space:nowrap}
+.b.ok{border-color:var(--vert);color:var(--vert)}
+.b.non{border-color:var(--rouge);color:var(--rouge)}
+.b.part{border-color:var(--projet);color:var(--projet);font-weight:600}
+.manque{color:var(--orange);font-size:12px;margin-top:3px}
+.chiffre{font-size:13px;font-variant-numeric:tabular-nums}
+.barre{height:6px;border-radius:3px;background:var(--gris-doux);margin-top:5px;position:relative}
+.barre i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--doux)}
+.barre i.bas{background:var(--groupe-q)}
+.notes{font-size:12px;color:var(--doux);margin-top:2px;white-space:nowrap}
+.trop{color:var(--groupe-p);font-weight:600}
+.actions{display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.actions a{font-size:12px;border:1px solid var(--projet);color:var(--projet);background:var(--carte);border-radius:6px;padding:4px 9px;font-weight:600;text-decoration:none;white-space:nowrap}
+.actions button{font-size:12px;border:1px solid var(--ligne);background:var(--carte);border-radius:6px;padding:4px 9px;white-space:nowrap}
+.actions button:hover{border-color:var(--projet)}
+.b.garde{border-color:var(--vert);color:var(--vert);font-weight:600}
+.gain{font-size:12px;color:var(--groupe-p);font-weight:600;font-variant-numeric:tabular-nums}
+.vide{color:var(--doux);font-size:13px;padding:6px 0}
+.plus{margin-top:8px;font-size:12px;border:1px solid var(--ligne);background:var(--carte);border-radius:20px;padding:4px 12px}
+.actions button:disabled{opacity:.6;cursor:wait}
+.legende{font-size:12px;color:var(--doux);line-height:1.6}
+.legende b{color:var(--texte)}
+/* « Pourquoi cette note ? » (comme la page Rechercher) */
+details.pourquoi{grid-column:1/-1;margin-top:0}
+details.pourquoi>summary{font-size:12px;cursor:pointer;color:var(--doux)}
+.pq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 18px;margin-top:6px;padding:10px 12px;background:var(--fond);border:1px solid var(--ligne);border-radius:8px;font-size:12px}
+.pq h5{margin:0 0 4px;font-size:12px;color:var(--texte)}
+.pq ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
+.pq li{display:flex;justify-content:space-between;gap:10px}
+.pq li span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--texte)}
+.pq li.total{border-top:1px solid var(--ligne);padding-top:3px;font-weight:600;color:var(--texte)}
+.pq li.barre-piste{text-decoration:line-through;opacity:.6}
+.pq li.retenue span:first-child::before{content:"✓ ";color:var(--vert);font-weight:700}
+.pq li.non span:last-child{color:var(--rouge)}
+.pq .info{color:var(--doux);margin-top:4px}
+.pq h5+.info{margin:0 0 4px}.pq .info.mention{color:var(--texte);font-style:italic}
+/* Lot 3d : ligne C411, nouvelle version (Remplacer) et panneau de la console */
+.onglet.r::before{background:var(--projet)}
+.groupe.r{border-left:4px solid var(--projet)}
+.c411{font-size:12px;margin-top:5px;color:var(--doux)}
+.c411 b{color:var(--texte)}
+.c411 .mieux{color:var(--vert);font-weight:600}
+.bloc{margin-top:6px;padding:6px 10px;border-radius:8px;font-size:12px;background:var(--gris-doux);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.bloc.pret{background:color-mix(in srgb,var(--vert) 13%,var(--carte))}
+.bloc.pret.moins-bien{background:color-mix(in srgb,var(--rouge) 12%,var(--carte))}
+.bloc .mieux{color:var(--vert);font-weight:600}.bloc .moins{color:var(--rouge);font-weight:600}
+.bloc .lib{font-weight:600}
+.bloc .rel{overflow-wrap:anywhere;color:var(--doux)}
+.bloc button,.bloc a{font-size:12px;border:1px solid var(--ligne);background:var(--carte);border-radius:6px;padding:2px 8px;text-decoration:none;color:var(--texte)}
+.actions button.principal{border-color:var(--projet);background:var(--projet);color:var(--sur-accent);font-weight:600}
+.bandeau{background:color-mix(in srgb,var(--projet) 14%,var(--carte));border:1px solid var(--projet);border-radius:10px;padding:8px 14px;font-size:13px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.bandeau[hidden]{display:none}
+.bandeau button{font-size:12px;border:1px solid var(--projet);background:var(--carte);border-radius:6px;padding:3px 9px}
+.outils-groupe{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:4px 0 2px;font-size:12px}
+.outils-groupe button,.outils-groupe a{font-size:12px;border:1px solid var(--projet);color:var(--projet);background:var(--carte);border-radius:6px;padding:4px 9px;font-weight:600;text-decoration:none}
+/* panneau de la console (Remplacer), à droite */
+#tiroir{position:fixed;top:0;right:0;bottom:0;width:min(760px,100%);z-index:30;background:var(--carte);border-left:1px solid var(--ligne);box-shadow:-8px 0 24px rgb(0 0 0/.18);display:flex;flex-direction:column}
+#tiroir[hidden]{display:none}
+#tiroir .tete{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--ligne);box-shadow:inset 0 3px 0 var(--projet)}
+#tiroir .tete h2{font-size:15px;margin:0;flex:1}
+#tiroir .tete .etat-action{font-size:12px;color:var(--doux)}
+#tiroir .tete button{font-size:13px;border:1px solid var(--ligne);background:var(--carte);border-radius:6px;padding:3px 10px}
+#console{flex:1;margin:0;padding:12px 14px;overflow:auto;font:12px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--fond)}
+#tiroir form{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--ligne);align-items:center;flex-wrap:wrap}
+#tiroir form input{flex:1;min-width:120px;font:inherit;padding:6px 9px;border:1px solid var(--ligne);border-radius:8px;background:var(--fond);color:var(--texte)}
+#tiroir form button{font-size:13px;border:1px solid var(--ligne);background:var(--carte);border-radius:6px;padding:5px 11px}
+#tiroir form button.envoyer{border-color:var(--projet);background:var(--projet);color:var(--sur-accent);font-weight:600}
+#tiroir .aide{width:100%;font-size:12px;color:var(--doux)}
+@media (max-width:860px){.l{grid-template-columns:1fr 1fr}.l>div:first-child{grid-column:1/-1}.actions{grid-column:1/-1;flex-direction:row;justify-content:flex-start;align-items:center}.pages{margin-left:0}.pq{grid-template-columns:1fr}}
+.b.incompat{border-color:var(--rouge);color:var(--rouge)}.b.doute{border-color:var(--orange);color:var(--orange)}
+/* Téléchargement semi-automatique (lot D, 24/11/2026) : onglet « Suivis » */
+.onglet.s::before{background:linear-gradient(135deg,var(--projet) 50%,var(--vert) 50%)}
+.onglet .alerte{color:var(--rouge);font-weight:700}
+.zone-s{display:flex;flex-direction:column;gap:14px}.zone-s[hidden]{display:none}
+.groupe.bloque{border-left:4px solid var(--rouge)}.groupe.propose{border-left:4px solid var(--orange)}.groupe.file{border-left:4px solid var(--projet)}
+.etat-auto{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:13px}
+.etat-auto .pastille{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.etat-auto .pastille::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--vert)}
+.etat-auto .pastille.arret::before{background:var(--doux)}.etat-auto .pastille.report::before{background:var(--orange)}
+.etat-auto .val{font-variant-numeric:tabular-nums;font-weight:600}
+.etat-auto>button{font-size:12px;border:1px solid var(--projet);color:var(--projet);background:var(--carte);border-radius:6px;padding:4px 10px;font-weight:600;margin-left:auto}
+.reg-auto{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px 22px;margin-top:10px;padding:12px 14px;border:1px dashed var(--ligne);border-radius:8px;font-size:13px}
+.reg-auto[hidden]{display:none}
+.reg-auto fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;min-width:0}
+.reg-auto legend{font-weight:600;padding:0;margin-bottom:2px}
+.reg-auto label{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.reg-auto input[type=number],.reg-auto input[type=time],.reg-auto select{font:inherit;font-size:13px;padding:2px 6px;border:1px solid var(--ligne);border-radius:6px;background:var(--fond);color:var(--texte)}
+.reg-auto input[type=number]{width:70px}
+.reg-auto .aide{font-size:12px;color:var(--doux)}
+.reg-auto table{border-collapse:collapse;font-size:12px}.reg-auto td{padding:2px 10px 2px 0}
+.reg-auto .plein{grid-column:1/-1}
+.reg-auto .boutons{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
+.reg-auto .boutons button{font-size:12px;border:1px solid var(--ligne);background:var(--carte);border-radius:6px;padding:4px 10px}
+.reg-auto .boutons button.principal{border-color:var(--projet);background:var(--projet);color:var(--sur-accent);font-weight:600}
+.bloc.alerte{background:color-mix(in srgb,var(--rouge) 11%,var(--carte))}
+.bloc.jaune{background:color-mix(in srgb,var(--orange) 13%,var(--carte))}
+.chiffre .mieux{color:var(--vert);font-weight:700}
+/* Rangement des 4K HDR (lot D4, 24/11/2026) */
+.r4k{font-size:13px;display:flex;flex-direction:column;gap:8px}.r4k[hidden]{display:none}
+.r4k .tete4k{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.r4k .tete4k button,.r4k .pied4k button{font-size:12px;border:1px solid var(--projet);color:var(--projet);background:var(--carte);border-radius:6px;padding:4px 10px;font-weight:600}
+.r4k button.principal{background:var(--projet);color:var(--sur-accent)}
+.r4k button.discret{border-color:var(--ligne);color:var(--doux);font-weight:400}
+.r4k .pied4k{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.r4k select{font:inherit;font-size:12px;padding:2px 6px;border:1px solid var(--ligne);border-radius:6px;background:var(--fond);color:var(--texte)}
+.r4k table{border-collapse:collapse;width:100%;font-size:12px}
+.r4k th{text-align:left;font-weight:600;color:var(--doux);padding:4px 8px 4px 0;border-bottom:1px solid var(--ligne)}
+.r4k td{padding:5px 8px 5px 0;border-bottom:1px dashed var(--ligne);vertical-align:top}
+.r4k tr.off td{color:var(--doux)}
+.r4k .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.r4k .aide{font-size:12px;color:var(--doux)}
+.r4k .barre4k{height:6px;border-radius:3px;background:var(--ligne);overflow:hidden;max-width:320px}.r4k .barre4k i{display:block;height:100%;background:var(--projet)}
+.r4k .etat-fait{color:var(--vert)}.r4k .etat-erreur{color:var(--rouge)}
+.r4k .defile{max-height:420px;overflow:auto}
+/* Jumeaux de ta bibliothèque (25/11/2026) : jumeaux-bibliotheque.js du serveur */
+.jb{font-size:13px;display:flex;flex-direction:column;gap:8px}.jb[hidden]{display:none}
+.jb .tetejb{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.jb .tetejb h2{font-size:15px;margin:0}
+.jb .tetejb .droite{margin-left:auto;display:flex;gap:6px}
+.jb .tetejb button{font-size:12px;border:1px solid var(--ligne);background:var(--carte);border-radius:6px;padding:4px 10px}
+.jb .tetejb button.p{border-color:var(--projet);color:var(--projet);font-weight:600}
+.jb .progres{height:8px;border-radius:4px;background:var(--gris-doux);position:relative;overflow:hidden}
+.jb .progres i{position:absolute;inset:0 auto 0 0;background:var(--projet)}
+.jb .chiffres{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.jb .chiffres div{background:var(--gris-doux);border-radius:8px;padding:7px 10px;font-size:12px}
+.jb .chiffres b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.jb .chiffres .ok b{color:var(--vert)}.jb .chiffres .att b{color:var(--orange)}
+.jb .avert{color:var(--orange);font-size:12px}
+.jb details.liste-jb{border-top:1px solid var(--ligne);padding-top:6px}
+.jb details.liste-jb>summary{cursor:pointer;font-weight:600}
+.jb details.liste-jb>summary .sous{font-weight:400}
+.jb .lj{display:grid;grid-template-columns:minmax(0,1fr) 160px 170px;gap:6px 14px;align-items:center;padding:8px 0;border-top:1px dashed var(--ligne)}
+.jb .lj:first-of-type{border-top:0}
+.jb .lj .titre{font-weight:600}.jb .lj .an{color:var(--doux);font-weight:400}
+.jb .lj .actions{display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.jb .b.att{border-color:var(--orange);color:var(--orange)}
+.jb table.raisons{border-collapse:collapse;font-size:13px;margin-top:6px}
+.jb table.raisons td{padding:3px 14px 3px 0;border-top:1px dashed var(--ligne)}
+.jb table.raisons td:first-child{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+@media (max-width:860px){.jb .lj{grid-template-columns:1fr}.jb .lj .actions{flex-direction:row;flex-wrap:wrap;justify-content:flex-start}}
+</style>
+</head>
+<body data-projet="cross-seed">
+<header>
+  <a class="retour" href="/">← Accueil</a>
+  <h1>LibraryScore</h1>
+  <nav class="pages"><a href="/libraryscore/">Tableau de bord</a><a href="/libraryscore/base">Base du NAS</a><a class="a" href="/libraryscore/bibliotheque">Ma bibliothèque</a><a href="/libraryscore/recherche">Rechercher sur C411</a></nav>
+  <button class="bouton-theme" type="button" data-bascule-theme></button>
+</header>
+<main>
+  <div class="etat" id="etat">Chargement de la base du NAS…</div>
+  <div class="etat tmdb" id="tmdb" hidden></div>
+  <div class="etat" id="msg" role="status" aria-live="polite" hidden></div>
+
+  <div class="bandeau" id="bandeau" hidden></div>
+
+  <section class="carte r4k" id="sec-4k" aria-label="Rangement des 4K HDR" hidden></section>
+  <section class="carte jb" id="sec-jb" aria-label="Jumeaux de ta bibliothèque" hidden></section>
+
+  <nav class="onglets" id="onglets" aria-label="Groupes"></nav>
+
+  <section class="carte reglages" aria-label="Réglages">
+    <div class="seg" id="filtre-dossier"><button type="button" data-d="tout" class="a">Tout</button></div>
+    <input type="search" id="q" placeholder="Filtrer par titre ou dossier" aria-label="Filtrer par titre ou dossier" autocomplete="off">
+    <div class="profil" id="profil-tout" hidden>Profils :
+      <span class="puces" id="puces"></span>
+      <span class="sous">choisis un dossier pour changer son profil</span>
+    </div>
+    <div class="profil" id="profil-dossier"><span id="lib-profil">Profil :</span>
+      <select id="profil" aria-label="Profil"></select>
+      <button type="button" class="petit" id="modifier" aria-expanded="false">Modifier le profil</button>
+      <a class="petit" href="/reglages#equipement" target="_blank" rel="noopener" title="Ce que lisent ton écran et ton appareil (Dolby Vision, 3D, AV1, Opus, sous-titres en image…) : compte pour tous les profils. S'ouvre dans un nouvel onglet ; les notes suivent à ton retour ici.">Ton équipement</a>
+      <span id="profil-actions"></span>
+      <span class="sous" id="exemple"></span>
+    </div>
+    <label title="La note sans le poids : vidéo et audio comparés à l'idéal du profil, × les critères du profil non respectés">Qualité minimale <input type="number" id="seuil" min="0" max="100" step="5" value="75"> % de l'idéal du profil</label>
+    <label><input type="checkbox" id="c-part"> Masquer ce qui est en partage</label>
+    <div class="reglages-profil" id="reglages" hidden></div>
+  </section>
+
+  <section class="carte groupe r" id="sec-r" aria-labelledby="t-r" hidden>
+    <div class="groupe-tete"><h2 id="t-r">Remplacements</h2><span class="sous" id="s-r"></span></div>
+    <div class="outils-groupe"><button type="button" data-lancer="16" data-titre="Remplacer (toutes les œuvres)">Lancer Remplacer pour toutes les œuvres</button><span class="sous">comme depuis le tableau de bord : aussi les torrents ajoutés à la main ces 30 derniers jours, et le vidage de la corbeille des scripts</span></div>
+    <div class="liste" id="liste-r"></div>
+  </section>
+
+  <div class="zone-s" id="zone-s" hidden></div>
+
+  <section class="carte groupe q" id="sec-q" aria-labelledby="t-q">
+    <div class="groupe-tete"><h2 id="t-q">Qualité insuffisante</h2><span class="sous" id="s-q"></span></div>
+    <div class="liste" id="liste-q"></div>
+  </section>
+
+  <section class="carte groupe p" id="sec-p" aria-labelledby="t-p">
+    <div class="groupe-tete"><h2 id="t-p">Trop lourds pour ce qu'ils apportent</h2><span class="sous" id="s-p"></span></div>
+    <div class="liste" id="liste-p"></div>
+  </section>
+
+  <details class="carte groupe" id="sec-o"><summary><h2>À garder</h2> <span class="sous" id="s-o"></span></summary><div class="liste" id="liste-o"></div></details>
+
+  <details class="carte groupe" id="sec-n"><summary><h2>Non notés</h2> <span class="sous" id="s-n"></span></summary><div class="liste" id="liste-n"></div></details>
+
+  <section class="carte legende"><b>Note</b> (sur 100) : la note globale de la nouvelle notation pour <b>le profil du dossier</b> du fichier (un profil par dossier, choisi en ouvrant le dossier ; la page Rechercher garde le sien). D'abord les faits du fichier, lus par MediaInfo dans la base du NAS : <b>note vidéo</b> (débit réel de la piste, résolution, codec, 10 bits, effort de l'encodeur, encodeur matériel, bandes noires, animation) et <b>note audio</b> (meilleure piste dans la langue voulue ; audiodescription et commentaires écartés). Ensuite tes préférences : vidéo et audio comparés à l'idéal du profil, selon leur importance, × le poids, × les critères du profil non respectés. Le détail est dans « Pourquoi cette note ? ». <b>Notation poussée</b> (liste à côté du profil, la même que sur la page Rechercher) : en plus, les paramètres d'encodage publiés de ton fichier et la difficulté du film, mesurée sur ses versions x265 en CRF (celles de C411 déjà lues par Rechercher, et ton fichier) ; sans paramètres publiés, note d'un encodage moyen. Une saison est notée d'après ses épisodes (débit moyen pondéré par la durée, caractéristiques les plus fréquentes).<br>
+<b>Qualité</b> (en petit) : la note sans le poids. <b>Qualité insuffisante</b> : qualité sous la qualité minimale (75 % de l'idéal du profil par défaut). Les critères du profil y comptent : langue, résolution, codec, HDR, et ce que lit ton matériel (lien « Ton équipement » : Dolby Vision seul et profil 7, 3D, AV1, H.264 10 bits, .avi, DTS, Opus, TrueHD / DTS-HD MA tels quels, sous-titres en image) : × 0,5 et badge rouge pour un « Non », × 0,9 et badge orange « ? » pour un « Je ne sais pas » (3D non renseignée = « Non »), une fois par fichier ; une piste audio non lue est ignorée dans la note audio. Profil 7, 3D et sous-titres en image de tes fichiers : après la prochaine mise à jour de la base. Une langue inconnue (« langue ? ») n'est pas pénalisée. Sous-titres français (si le profil les demande) : sous-titres intégrés au fichier, forcés exclus ; « ST ? » tant que la base du NAS n'a pas été mise à jour (non pénalisé).<br>
+<b>Trop lourd</b> : qualité suffisante, mais plus de Go par heure que le plafond du profil. Le gain est ce que tu récupérerais avec une version à la cible du profil.<br>
+<b>En partage</b> : le remplacer arrête le seed de ce torrent et ses Zen. Il reste dans la liste, signalé.<br>
+<b>Faits partiels</b> : fichier pas encore complété dans la base (bits et effort de l'encodeur comptés × 1) ; la prochaine mise à jour de la base le complète.<br>
+<b>Non notés</b> : durée ou débit illisible dans la base (MediaInfo n'a rien donné).<br>
+<b>Format de l'image</b> : celui déduit des versions C411 quand l'œuvre a déjà été cherchée sur la page Rechercher (les bandes noires ne comptent pas), sinon celui de ton fichier (un fichier non recadré est alors compté en 16:9).<br>
+<b>IMAX / Open Matte</b> (d'après le nom du fichier ou du torrent) : image pleine à format variable ; toute l'image compte, sans retirer de bandes noires.<br>
+<b>Profils</b> : un par dossier (boutons en haut : ouvre un dossier pour choisir son profil ; dans « Tout », chaque fichier est noté avec le profil de son dossier). Le choix est gardé dans ce navigateur ; la première fois, chaque dossier prend le profil de la page Rechercher. Tes profils enregistrés sur le serveur sont communs aux deux pages : un profil enregistré que tu n'as pas modifié dans un dossier suit ses réglages du serveur.<br>
+<b>Garder ma version</b> : l'élément passe dans « À garder », avec le badge « gardé à la main » et un bouton « Annuler ». Un film est gardé avec tous ses fichiers, une série saison par saison. Le choix est enregistré sur le serveur (gardes.json). Un élément non identifié ne peut pas être gardé.<br>
+<b>Chercher sur C411</b> ouvre la page Rechercher sur cette œuvre (en premier), dans un nouvel onglet.<br>
+<b>C411</b> (films déjà cherchés sur la page Rechercher) : la meilleure version de C411 dans ton profil, sa note et l'écart avec la tienne (en vert si elle est meilleure) ; le nom de la release est dans l'infobulle. Aucune requête à C411 : ce sont les versions déjà lues par Rechercher.<br>
+<b>Nouvelle version prête</b> : une version ajoutée depuis Rechercher est terminée dans qBittorrent (vérifié toutes les 30 s). « Remplacer l'ancienne » lance Remplacer pour cette œuvre seulement, dans un panneau : il montre ce qui part à la corbeille des scripts et te demande de confirmer. La nouvelle version est notée d'après son fichier (une fois la base du NAS mise à jour, sinon d'après sa fiche C411) avec le même profil que ton fichier : moins bien notée, le bloc est rouge et « Annuler la nouvelle version » passe en premier (« Remplacer quand même » reste possible). « Annuler la nouvelle version » la retire de qBittorrent et supprime définitivement son fichier (jumeaux des autres trackers compris), après confirmation ; ton fichier reste en place ; œuvre suivie : cette version n'est plus jamais proposée et le suivi reprend. Les fichiers remplacés disparaissent de la liste tout de suite. Œuvre suivie : un ancien fichier noté sous 50 (réglable) est supprimé définitivement si le nouveau fichier est vérifié ; la corbeille est vidée chaque jour des fichiers de plus de 7 jours (réglages de l'onglet Suivis).<br>
+<b>Suivis</b> (téléchargement semi-automatique) : « Suivre… » sur une ligne (ou sur une œuvre de Rechercher) choisit un profil <b>enregistré</b> pour cette œuvre dans ce dossier. Le serveur cherche alors une version dont la fiche est lue, qui remplit tous les critères du profil et dépasse ton fichier d'au moins 10 points (note de Rechercher, pénalités des trackers comprises), l'ajoute démarrée à qBittorrent, puis compare l'œuvre aux seules nouveautés des trackers. Les versions meilleures à qui il manque un critère sont proposées, jamais téléchargées seules. Le remplacement de l'ancien fichier se confirme toujours dans « Remplacements ». Dès qu'une nouvelle version est ajoutée (automatiquement, proposition choisie, ou « + qBittorrent » de Rechercher), l'œuvre quitte l'onglet Suivis ; son suivi s'arrête après « Remplacer l'ancienne » (il reprend si tu annules la nouvelle version, ou si le téléchargement est supprimé). Réglages (plage horaire, limite par jour, espace libre, trackers, notation, dossier de chaque profil, alerte Telegram) : bouton « Réglages » de l'onglet Suivis.<br>
+<b>Rangement des 4K HDR</b> (opération ponctuelle, deux dossiers Films ou plus) : déplace les films en 4K <b>HDR</b> (HDR10, HDR10+, HLG, Dolby Vision) d'un dossier Films vers un autre (par exemple de Films vers Films4k) ; les 4K SDR restent. Raison : Plex doit convertir le HDR en SDR (tone mapping, lourd pour le processeur) pour un écran qui ne l'affiche pas. Un film déjà présent dans le dossier d'arrivée : les deux versions sont notées avec le profil du dossier d'arrivée, la moins bien notée va à la corbeille. Hors partage : copie puis suppression, un film à la fois ; en partage : qBittorrent déplace le torrent (le seed continue). Rien n'est ajouté au téléchargement automatique. Ensuite : « Mettre à jour la base du NAS », puis analyser les bibliothèques Plex ; règle le profil de Films pour exclure le HDR.<br>
+<b>Ressources</b> : les notes sont calculées par le navigateur (quelques millisecondes pour toute la bibliothèque) ; le serveur envoie les faits de chaque ligne (environ 0,3 Ko par ligne), recalculés seulement quand la base change. La première fois, TMDB est interrogé une fois par œuvre (animation, épisodes par saison), puis les réponses sont gardées.</section>
+</main>
+
+<aside id="tiroir" hidden aria-labelledby="tiroir-titre">
+  <div class="tete"><h2 id="tiroir-titre">Console</h2><span class="etat-action" id="tiroir-etat"></span><button type="button" id="tiroir-arreter" hidden>Arrêter</button><button type="button" id="tiroir-fermer" title="Fermer le panneau (le script continue s'il tourne encore ; il reste visible sur le tableau de bord)">Fermer ✕</button></div>
+  <pre id="console" aria-live="polite"></pre>
+  <form id="tiroir-form"><input id="tiroir-entree" autocomplete="off" placeholder="Ta réponse (o, n, oui…) puis Entrée" aria-label="Réponse au script"><button type="button" data-rep="o">o</button><button type="button" data-rep="n">n</button><button type="submit" class="envoyer">Envoyer</button>
+    <div class="aide">Les réponses vont au script en cours, comme dans la case du tableau de bord.</div></form>
+</aside>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const nb = (x, n = 1) => Number(x).toLocaleString("fr-FR", { minimumFractionDigits: n, maximumFractionDigits: n });
+const go = (o) => { const g = o / 1e9; return `${nb(g, g >= 10 ? 0 : 1)} Go`; };
+const kb = (k) => k == null ? "?" : k >= 1000 ? `${nb(k / 1000)} Mb/s` : `${Math.round(k)} kb/s`;
+const fx = (x) => "× " + nb(x, 2).replace(/0$/, "");
+const lire = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* navigation privée */ } };
+const V2 = Note.v2;
+
+// ---------- Un profil par dossier (20/11/2026) ----------
+// Un bouton par dossier réglé (Réglages → Dossiers), à la place de Tout / Films / Séries. Chaque dossier a son profil, gardé dans
+// le navigateur (localStorage « bibliotheque-profil:<chemin du dossier> ») ; un dossier jamais réglé reçoit une copie du profil
+// de la page Rechercher. Dossier ouvert : la ligne Profil règle SON profil (mêmes boutons qu'avant). Vue « Tout » : chaque ligne
+// est notée avec le profil de son dossier ; des pastilles rappellent le profil de chaque dossier (clic : ouvre le dossier).
+// Aucun dossier réglé (ou ligne hors des dossiers) : le profil de la page Rechercher, comme avant.
+const CLE_REG = "bibliotheque-reglages-v2";
+const REG_DEFAUT = { seuil: 75, part: false, dossier: "tout", groupe: "tout" };
+let reg = { ...REG_DEFAUT, ...(lire(CLE_REG) || {}) };
+$("seuil").value = reg.seuil; $("c-part").checked = reg.part;
+const CLE_RECHERCHE = "recherche-profil";
+const cleProfil = (dossier) => dossier ? "bibliotheque-profil:" + dossier : CLE_RECHERCHE;
+let PROFILS = null;          // branché au premier chargement (il faut connaître les dossiers)
+let DOSSIERS = [];           // [{ cle (chemin vu par l'outil), nom, type }]
+const nomDe = (cle) => DOSSIERS.find((d) => d.cle === cle)?.nom || cle;
+const profilLigne = (x) => PROFILS.profilDe(cleProfil(DOSSIERS.length ? x.dossier : null));
+function brancherProfils() {
+  const ouvert = DOSSIERS.some((d) => d.cle === reg.dossier) ? reg.dossier : null;
+  PROFILS = Profils.brancher({ surChangement: () => afficher(), plusieurs: true, cle: cleProfil(ouvert || DOSSIERS[0]?.cle || null) });
+}
+// boutons des dossiers, ligne Profil (dossier ouvert) ou pastilles (vue « Tout »)
+function dessinerDossiers() {
+  if (reg.dossier !== "tout" && !DOSSIERS.some((d) => d.cle === reg.dossier)) reg.dossier = "tout"; // dossier retiré des réglages
+  const btn = (cle, nom) => `<button type="button" data-d="${esc(cle)}"${reg.dossier === cle ? ' class="a"' : ""}>${esc(nom)}</button>`;
+  $("filtre-dossier").innerHTML = btn("tout", "Tout") + DOSSIERS.map((d) => btn(d.cle, d.nom)).join("");
+  const tout = reg.dossier === "tout" && DOSSIERS.length > 0;
+  $("profil-tout").hidden = !tout; $("profil-dossier").hidden = tout;
+  // la liste « Notation » (rapide / poussée) vaut pour tous les dossiers : elle suit la ligne affichée
+  const notation = $("notation");
+  if (notation) { if (tout) $("puces").after(notation); else $("modifier").before(notation); }
+  if (tout) {
+    if (!$("reglages").hidden) $("modifier").click();                    // réglages du profil ouverts : refermés (ils sont ceux d'un dossier)
+    $("puces").innerHTML = DOSSIERS.map((d) => `<button type="button" class="puce" data-d="${esc(d.cle)}" title="ouvrir ${esc(d.nom)} pour changer son profil"><span>${esc(d.nom)}</span> ${esc(PROFILS.profilDe(cleProfil(d.cle)).nom)}</button>`).join("");
+  } else {
+    $("lib-profil").innerHTML = DOSSIERS.length ? `Profil de <b>${esc(nomDe(reg.dossier))}</b> :` : "Profil :";
+    if (DOSSIERS.length) PROFILS.changerCle(cleProfil(reg.dossier));
+  }
+}
+$("filtre-dossier").addEventListener("click", (ev) => { const b = ev.target.closest("button[data-d]"); if (b) choisirDossier(b.dataset.d); });
+$("puces").addEventListener("click", (ev) => { const b = ev.target.closest("button[data-d]"); if (b) choisirDossier(b.dataset.d); });
+function choisirDossier(d) { reg.dossier = d; ecrire(CLE_REG, reg); dessinerDossiers(); afficher(); }
+
+// ---------- « Garder ma version » (gardes.json sur le NUC) ----------
+// clés : film = id TMDB ; saison = « tv-<id>-<saison> » ; « tvall-<id> » (série entière, gardée depuis l'ancienne page Équivalents)
+let GARDES = {};
+const cleGarde = (x) => !x.tmdb ? null : x.type === "movie" ? String(x.tmdb) : x.saison == null ? null : `tv-${x.tmdb}-${x.saison}`;
+function gardePar(x) {
+  const k = cleGarde(x);
+  if (k && GARDES[k]) return k;
+  if (x.type === "tv" && x.tmdb && GARDES[`tvall-${x.tmdb}`]) return `tvall-${x.tmdb}`;
+  return null;
+}
+
+// ---------- Note v2 d'une ligne et son groupe ----------
+// Format de l'image : celui déduit des versions C411 (page Rechercher) s'il est connu, sinon celui de ton fichier (au moins 16:9).
+// Idéal du profil : calculé une fois par format.
+// Notation poussée (18/11/2026) : difficulté du film d'après ses versions x265 en CRF, celles de C411 déjà lues par la page
+// Rechercher (films) et ton fichier ; sans aucune version en CRF : difficulté 1. Idéal calculé une fois par format et difficulté.
+const IDEAUX = new Map();
+function contexte(x) {
+  const aspect = V2.aspectDe([V2.aspectOeuvre([x.faits]), x.aspectC411 || 0]); // film large ou étroit (4:3…), comme Rechercher
+  const c = { aspect, anim: !!x.anim, vo: x.vo || null };                           // vo : « VO requise »
+  if (PROFILS.mode === "pousse") {
+    const faitsD = [x.faits, ...((x.c411 && x.c411.versions) || []).map((v) => v.f && { ...v.f, pleinCadre: !!v.f.pleinCadre || /(^|[^a-z])(imax|open[ ._-]?matte)([^a-z]|$)/i.test(v.nom || "") })].filter(Boolean);
+    c.mode = "pousse"; c.D = V2.difficulte(faitsD, c);
+  }
+  const k = `${aspect.toFixed(3)}|${x.anim ? 1 : 0}|${x.vo || ""}|${c.mode || ""}|${c.D ? c.D.D.toFixed(4) : ""}|${JSON.stringify(x.P.r)}`;
+  if (!IDEAUX.has(k)) IDEAUX.set(k, { ...c, I: V2.ideal(x.P.r, c) });
+  return { ...IDEAUX.get(k), D: c.D };
+}
+const sourceMienne = (x) => (x.faits && x.faits.source) || V2.sourceDe(x.source || x.nom || x.chemin || "");
+const estAvi = (x) => !!x.avi || /\.avi$/i.test(x.chemin || "") || /^AVI/i.test(x.faits?.conteneur || "");
+function classer(x) {
+  const garde = gardePar(x), r = x.P.r;
+  if (!x.faits || !(x.duree > 0) || !(x.tailleNotee > 0)) return { ...x, j: null, groupe: garde ? "o" : "n", gain: 0, garde };
+  const ctx = contexte(x);
+  // 3D (Ton équipement, 22/11/2026) : base du NAS (faits « v 6 »), sinon le nom du fichier (« 3D » seul ne compte pas s'il est dans le titre)
+  const d3 = !!x.faits.d3 || V2.est3D(x.nom || x.chemin || "", [x.titre].filter(Boolean));
+  const j = V2.juger({ ...x.faits, taille: x.tailleNotee, duree: x.duree, avi: estAvi(x), source: sourceMienne(x), d3 }, r, ctx.I, ctx); // faits.pleinCadre : IMAX / Open Matte
+  if (!j) return { ...x, j: null, groupe: garde ? "o" : "n", gain: 0, garde };
+  // « qualité » : la note sans le poids (vidéo et audio comparés à l'idéal, × critères non respectés)
+  const qualite = 100 * (j.wv * j.pv + j.wa * j.pa) * j.fCrit;
+  const plafond = r.cible > 0 ? Math.max(r.plafond || r.cible, r.cible) : 0;
+  const trop = plafond > 0 && j.goh > plafond;
+  const calcule = Math.round(qualite) < reg.seuil ? "q" : trop ? "p" : "o";
+  const groupe = garde ? "o" : calcule;
+  const gain = groupe === "p" ? x.tailleNotee / 1e9 - r.cible * x.duree / 60 : 0;
+  return { ...x, j, ctx, qualite, plafond, groupe, calcule, garde, gain, mC411: meilleureC411(x, ctx), nouvelle: noteNouvelle(x, ctx) };
+}
+
+// ---------- Lot 3d : versions C411 déjà lues par la page Rechercher (films), nouvelle version en cours ----------
+// Une version est « dans ton profil » quand aucun critère ne manque (plafond compris), comme le fond vert de Rechercher.
+function jugerVersion(v, ctx, r) {
+  if (!v?.f || !(v.f.duree > 0)) return null;
+  return V2.juger({ ...v.f, taille: v.taille, duree: v.f.duree, source: V2.sourceDe(v.nom || ""), d3: !!v.f.d3 || V2.est3D(v.nom || "") }, r, ctx.I, ctx);
+}
+function meilleureC411(x, ctx) {
+  if (!x.c411?.versions?.length) return null;
+  let dans = null, autre = null;
+  for (const v of x.c411.versions) {
+    const j = jugerVersion(v, ctx, x.P.r); if (!j) continue;
+    const o = { v, j, g: Math.round(j.globale) };
+    if (j.crit.every((c) => c.ok)) { if (!dans || o.g > dans.g || (o.g === dans.g && (v.seeders || 0) > (dans.v.seeders || 0))) dans = o; }
+    else if (!autre || o.g > autre.g) autre = o;
+  }
+  return dans ? { ...dans, dans: true } : autre ? { ...autre, dans: false } : null;
+}
+// 28/11/2026 : note de la nouvelle version d'après son vrai fichier (sa ligne dans la base du NAS), jugée comme ton fichier (même
+// profil, même format d'image) ; sinon d'après sa fiche C411 ; sinon pas de note (version d'un autre tracker, base pas à jour)
+function noteNouvelle(x, ctx) {
+  const r = x.remplacement;
+  if (!r) return null;
+  const n = r.cleNouvelle ? (DONNEES?.lignes || []).find((l) => l.cle === r.cleNouvelle) : null;
+  if (n?.faits && n.duree > 0 && n.tailleNotee > 0) {
+    const d3 = !!n.faits.d3 || V2.est3D(n.nom || n.chemin || "", [n.titre].filter(Boolean));
+    const j = V2.juger({ ...n.faits, taille: n.tailleNotee, duree: n.duree, avi: estAvi(n), source: sourceMienne(n), d3 }, x.P.r, ctx.I, ctx);
+    if (j) return Math.round(j.globale);
+  }
+  const j = r.f ? jugerVersion({ f: r.f, taille: r.taille }, ctx, x.P.r) : null;
+  return j ? Math.round(j.globale) : null;
+}
+
+// ---------- Badges colorés selon le profil (comme la page Rechercher) ----------
+const ORDRE = ["vff", "vfq", "vfb", "vo", "autre", "?"];
+function badges(x) {
+  const f = x.faits || {}, j = x.j, r = x.P.r;
+  const c = (fn) => j?.crit.find(fn);
+  const etat = (k) => !k ? "" : k.ok ? " ok" : " non";
+  const l = [];
+  const cls = f.w ? V2.classeDe(f) : null;
+  l.push(`<span class="b${etat(c((k) => /^Résolution/.test(k.lib)))}"${f.w && f.h ? ` title="${f.w} × ${f.h} pixels${f.par ? `, anamorphique : affiché en ${V2.largeurAffichee(f)} × ${f.h}` : ""}"` : ""}>${cls ? (cls === 2160 ? "4K" : cls + "p") : "résolution ?"}</span>`);
+  l.push(`<span class="b${etat(c((k) => /H\.265/.test(k.lib)))}">${esc(f.codec || "codec ?")}${f.bits >= 10 ? " 10 bits" : ""}</span>`);
+  l.push(`<span class="b${etat(c((k) => /SDR|HDR requis|HDR préféré/.test(k.lib)))}">${esc(f.hdr || "SDR")}</span>`);
+  const langues = [...new Set((f.pistes || []).filter((p) => !p.role && (V2.LANG[p.langue] || p.langue === "?") && p.langue !== "autre").map((p) => p.langue))]
+    .sort((a, b) => ORDRE.indexOf(a) - ORDRE.indexOf(b)).map((k) => k === "?" ? "langue ?" : V2.LANG[k]);
+  l.push(`<span class="b${etat(c((k) => /^Piste V/.test(k.lib)))}">${esc(langues.join(" + ") || "langue ?")}</span>`);
+  // sous-titres français (lot VOSTFR) : badge seulement quand le profil les demande ; « ST ? » en pointillés = pas encore lus (non pénalisé)
+  const cSt = c((k) => /^Sous-titres français/.test(k.lib));
+  if (cSt) l.push(`<span class="b${cSt.inconnu ? " estime" : etat(cSt)}" title="${cSt.inconnu ? "Sous-titres pas encore lus (version estimée, fiche à relire ou base du NAS à mettre à jour) : non pénalisé" : "Sous-titres : " + esc(cSt.detail) + (cSt.ok ? "" : cSt.f === 0.9 ? " (préférés par le profil : × 0,9)" : " (requis par le profil : × 0,7)") + ". Les sous-titres forcés ne comptent pas."}">${cSt.inconnu ? "ST ?" : cSt.ok ? "ST FR" : "sans ST FR"}</span>`);
+  if ((f.pistes || []).some((p) => p.role === "AD")) l.push(`<span class="b" title="piste d'audiodescription : écartée de la note audio">AD</span>`);
+  if (x.source) l.push(`<span class="b">${esc(x.source)}</span>`);
+  if (f.pleinCadre) l.push(`<span class="b" title="IMAX / Open Matte (d'après le nom du fichier) : image pleine à format variable ; toute l'image compte dans la note vidéo">IMAX</span>`);
+  // Ton équipement (22/11/2026) : rouge = « Non » (× 0,5), orange avec « ? » = « Je ne sais pas » (× 0,9), une fois par fichier
+  const items = j?.eq?.items || [];
+  for (const e of items) l.push(`<span class="b ${e.etat === "non" ? "incompat" : "doute"}" title="${esc(e.titre)}. Ton équipement : ${e.etat === "non" ? "« Non »" : "« Je ne sais pas »"} (× ${e.etat === "non" ? "0,5" : "0,9"}${items.length > 1 ? ", une seule fois pour le fichier" : ""}).">${esc(e.court)}</span>`);
+  if (estAvi(x) && !items.some((e) => e.k === "avi")) l.push(`<span class="b" title="Fichier .avi : ton appareil le lit (Ton équipement)">AVI</span>`);
+  if (x.anim) l.push(`<span class="b">animation</span>`);
+  if (x.type === "tv") l.push(`<span class="b${x.attendus && x.nb < x.attendus ? " non" : ""}" title="${x.attendus ? "épisodes sur ton NAS / épisodes de la saison sur TMDB" : "nombre d'épisodes de la saison inconnu"}">${x.nb}${x.attendus ? "/" + x.attendus : ""} ép.</span>`);
+  if (x.melange?.length) l.push(`<span class="b" title="épisodes de caractéristiques différentes (${esc(x.melange.join(", "))}) : faits les plus fréquents, débit moyen">mélange</span>`);
+  if (x.doublons > 1) l.push(`<span class="b non" title="plusieurs fichiers pour ce film sur ton NAS">${x.doublons} fichiers de ce film</span>`);
+  if (!x.identifie) l.push(`<span class="b" title="pas de fiche TMDB dans la base">non identifié</span>`);
+  if (f.base && !f.complets) l.push(`<span class="b" title="base du NAS pas encore complétée pour ce fichier : bits et effort de l'encodeur comptés × 1">faits partiels</span>`);
+  if (x.garde) l.push(`<span class="b garde" title="tu gardes ta version">gardé à la main${x.garde.startsWith("tvall-") ? " · toute la série" : ""}</span>`);
+  if (x.partage) l.push(`<span class="b part" title="Le remplacer arrête le seed de ce torrent">${x.type === "tv" && x.partage < x.nb ? `${x.partage} ép. en partage` : "en partage"}</span>`);
+  const su = suiviLigne(x); // téléchargement semi-automatique (24/11/2026)
+  if (su) l.push(`<span class="b suivi" title="Suivi par le téléchargement automatique : ${esc(Suivis.libelleEtat(su))}">suivi · ${esc(su.profil)}</span>`);
+  if (x.remplacement && autoHash(x.remplacement.hash)) l.push(`<span class="b auto" title="Téléchargée par le téléchargement automatique">auto</span>`);
+  return `<div class="badges">${l.join("")}</div>`;
+}
+
+// ---------- « Pourquoi cette note ? » (comme la page Rechercher) ----------
+const pt = (x) => `${x >= 0 ? "+" : "−"}${nb(Math.abs(x), 0)} pt${Math.abs(Math.round(x)) > 1 ? "s" : ""}`;
+function pourquoi(x) {
+  const j = x.j, f = x.faits, ctx = x.ctx;
+  if (!j || !f) return "";
+  const NV = j.NV, li = (a, b, cls = "") => `<li${cls ? ` class="${cls}"` : ""}><span>${a}</span><span>${b}</span></li>`;
+  const fv = { ...f, source: sourceMienne(x) };
+  const sans = (s) => V2.noteVideo(fv, { ...ctx, sans: s })?.note ?? NV.note; // f.pleinCadre déjà dans les faits
+  const LP = NV.pousse ? V2.lignesPoussee(fv, ctx, NV) : null; // notation poussée : lignes en plus et mention des paramètres
+  const v = [];
+  v.push(li(`Débit vidéo ${f.videoMesure === "estime" ? "déduit du débit global" : f.videoMesure === "etiquette" ? "affiché par MediaInfo" : "mesuré (taille de la piste)"}`, `${nb(f.video, 2)} Mb/s`));
+  v.push(li(`${f.w} × ${f.h || "?"}${f.par ? ` anamorphique (affiché en ${V2.largeurAffichee(f)} × ${f.h})` : ""} : classe ${NV.cls}p, maximum ${nb(NV.maxi, 0)}${NV.maxi < Note.MAXI[NV.cls] - 0.5 ? ` (image ${NV.cls}p incomplète : ${Note.MAXI[NV.cls]} pour une image complète)` : ""}`, ""));
+  if (NV.fC !== 1) v.push(li(`Codec ${esc(f.codec)} (${fx(NV.fC)})`, pt(NV.note - sans({ codec: true }))));
+  if (NV.fB !== 1) v.push(li(`10 bits (× 1,05)`, pt(NV.note - sans({ bits: true }))));
+  if (NV.ef) v.push(li(`Effort de l'encodeur : ${NV.ef} (${fx(NV.fE)})`, pt(NV.note - sans({ effort: true }))));
+  else if (f.base && !f.complets) v.push(li(`Réglages d'encodage et bits pas encore dans la base : comptés × 1`, ""));
+  else if (!LP) v.push(li(`Réglages d'encodage absents : effort compté × 1`, ""));
+  if (NV.fM !== 1) v.push(li(`Encodeur matériel (× 0,7)`, pt(NV.note - sans({ materiel: true }))));
+  const bandes = NV.note - sans({ pixels: true });
+  if (Math.abs(bandes) >= 0.5) v.push(li(`Bandes noires non comptées (image ${nb(ctx.aspect, 2)}:1${x.aspectC411 && x.aspectC411 >= ctx.aspect - 0.001 ? ", d'après les versions C411" : ""})`, pt(bandes)));
+  if (f.pleinCadre) v.push(li(`IMAX / Open Matte : image pleine, toute l'image compte`, ""));
+  if (NV.fA !== 1) v.push(li(NV.pousse ? `Animation : × ${nb(NV.fA, 1)} sur le débit demandé (mesuré à CRF égal)` : `Animation : moitié moins de débit demandé`, pt(NV.note - sans({ anim: true }))));
+  if (LP) for (const l of LP.lignes) v.push(li(esc(l.lib), l.pts != null && Math.abs(l.pts) >= 0.05 ? pt(l.pts) : ""));
+  if (LP && f.base && f.complets && !f.pousse) v.push(li(`Réglages de la notation poussée pas encore dans la base (deblock, psy-rdoq, VBV, MaxFALL) : mets la base à jour`, ""));
+  v.push(li("Note vidéo", nb(NV.note, 0), "total"));
+  const reglages = f.reglages ? [f.reglages.mode, f.reglages.psyrd ? `psy-rd ${f.reglages.psyrd}` : "", f.reglages.aq ? `aq ${f.reglages.aq}` : "", f.reglages.sao ? `SAO ${f.reglages.sao}` : ""].filter(Boolean).join(" · ") : "";
+  const info = [f.lib ? esc(f.lib.split(":")[0]) : "", esc(reglages)].filter(Boolean).join(" · ");
+  const a = j.pistes.map((p) => {
+    const nom = `${esc(V2.LANG[p.langue] || (p.langue === "?" ? "langue ?" : p.langue) || "?")} ${esc(p.type === "sans perte" ? (p.format || p.brut).replace(/^Dolby /, "") : p.type === "?" ? (p.brut || p.format || "format ?") : p.type)} ${p.canaux ? (p.canaux >= 8 ? "7.1" : p.canaux >= 6 ? "5.1" : p.canaux === 2 ? "2.0" : p.canaux + " can.") : ""}${p.type !== "sans perte" ? " " + kb(p.debit) : ""}${p.role ? ` (${p.role === "AD" ? "audiodescription" : "commentaire"})` : p.pourquoi ? ` (${esc(p.pourquoi)})` : ""}`;
+    return li(nom, p.role ? "écartée" : p.ignoree ? "ignorée" : nb(p.note, 0), p.role || p.ignoree ? "barre-piste" : p === j.retenue ? "retenue" : "");
+  });
+  if (!a.length) a.push(li("Aucune piste connue", ""));
+  a.push(li("Note audio", nb(j.NA, 0), "total"));
+  const stx = V2.sousTitres(f); // sous-titres intégrés (lot VOSTFR), pour information
+  const n = [];
+  n.push(li(`Vidéo ${nb(NV.note, 0)} ÷ idéal ${nb(ctx.I.video, 0)} → ${nb(j.pv * 100, 0)} % × ${nb(j.wv * 100, 0)} %`, nb(100 * j.wv * j.pv, 1)));
+  n.push(li(`Audio ${nb(j.NA, 0)} ÷ idéal ${nb(ctx.I.audio, 0)} → ${nb(j.pa * 100, 0)} % × ${nb(j.wa * 100, 0)} %`, nb(100 * j.wa * j.pa, 1)));
+  for (const c of j.crit.filter((c) => !c.ok && !c.poids)) n.push(li(`${esc(c.lib)} (${esc(c.detail)})`, fx(c.f), "non"));
+  n.push(li(`Qualité (sans le poids) : seuil ${reg.seuil} %`, nb(x.qualite, 0), Math.round(x.qualite) < reg.seuil ? "non" : ""));
+  n.push(li(`Poids ${j.goh ? nb(j.goh, 2) + " Go/h" : "?"} : ${esc(j.poidsLib)}`, fx(j.fPoids)));
+  n.push(li("Note globale", nb(j.globale, 0), "total"));
+  return `<details class="pourquoi"><summary>Pourquoi cette note ?</summary><div class="pq">
+    <div><h5>Vidéo${LP ? " (notation poussée)" : ""}</h5>${LP ? `<div class="info${LP.verifies ? "" : " mention"}">${esc(LP.mention)}</div>` : ""}<ul>${v.join("")}</ul>${info ? `<div class="info">${info}</div>` : ""}</div>
+    <div><h5>Audio</h5><ul>${a.join("")}</ul>${stx ? `<div class="info">Sous-titres : ${esc(stx.texte)}</div>` : ""}</div>
+    <div><h5>Note (profil ${esc(x.P.nom)}${x.dossier && DOSSIERS.length > 1 ? `, dossier ${esc(nomDe(x.dossier))}` : ""})</h5><ul>${n.join("")}</ul></div></div></details>`;
+}
+
+function boutonGarde(x) {
+  const titre = `${x.titre}${x.type === "tv" && x.saison != null ? (x.saison === 0 ? " — épisodes spéciaux" : ` — saison ${x.saison}`) : ""}`;
+  const d = (id, garder) => `data-id="${esc(id)}" data-garder="${garder ? 1 : 0}" data-titre="${esc(titre)}" data-annee="${esc(x.annee || "")}"`;
+  if (x.garde) return `<button type="button" ${d(x.garde, false)} title="${x.garde.startsWith("tvall-") ? "série entière gardée en une fois : Annuler la libère en entier" : "le remettre dans la liste, classé selon sa note"}">Annuler</button>`;
+  const k = cleGarde(x);
+  if (!k || !["q", "p"].includes(x.groupe)) return "";
+  return `<button type="button" ${d(k, true)} title="${x.type === "tv" ? "cette saison" : "ce film (tous ses fichiers)"} passe dans « À garder »">Garder ma version</button>`;
+}
+
+// ---------- Lot 3d : blocs d'une ligne ----------
+const dateCourte = (s) => s ? new Date(s).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" }) : "?";
+const teamDe = (nom) => (String(nom).match(/-([A-Za-z0-9]+)$/) || [])[1] || "";
+// une seule ligne courte ; le nom complet de la release est dans l'infobulle
+function ligneC411(x) {
+  const m = x.mC411;
+  if (!m) return "";
+  const ecart = x.j ? m.g - Math.round(x.j.globale) : null;
+  const e = ecart > 0 ? ` <span class="mieux">+${ecart}</span>` : "";
+  const qui = [go(m.v.taille), teamDe(m.v.nom)].filter(Boolean).join(" · ");
+  return m.dans
+    ? `<div class="c411" title="${esc(m.v.nom)} · ${m.v.seeders ?? "?"} seeders · versions C411 lues le ${dateCourte(x.c411.date)} par la page Rechercher">C411 : <b>${m.g}</b>${e} dans ton profil · ${esc(qui)}</div>`
+    : `<div class="c411" title="la mieux notée : ${esc(m.v.nom)} · versions C411 lues le ${dateCourte(x.c411.date)} par la page Rechercher">C411 : rien dans ton profil</div>`;
+}
+function blocRemplacement(x) {
+  const r = x.remplacement;
+  if (!r) return "";
+  const qui = [r.taille ? go(r.taille) : "", teamDe(r.nom)].filter(Boolean).join(" · ");
+  // 28/11/2026 : comparée à ton fichier (même profil) ; moins bien notée : bloc rouge, « Annuler la nouvelle version » en premier
+  const g = x.j ? Math.round(x.j.globale) : null, e = x.nouvelle != null && g != null ? x.nouvelle - g : null;
+  const cmp = x.nouvelle == null ? `<span class="sous">note pas encore connue (mets la base du NAS à jour)</span>`
+    : `<span>note <b>${x.nouvelle}</b>${e == null ? "" : e > 0 ? ` <span class="mieux">+${e}</span> sur ton fichier` : e < 0 ? ` <span class="moins">−${-e}</span> : moins bien notée que ton fichier (${g})` : " : même note que ton fichier"}</span>`;
+  return `<div class="bloc pret${e != null && e < 0 ? " moins-bien" : ""}" title="${esc(r.nom)}${r.termine ? " · terminée le " + dateCourte(r.termine) : ""}"><span class="lib">Nouvelle version prête</span><span>${esc(qui)}</span>${cmp}</div>`
+    + (r.v3x ? `<div class="bloc" title="Règle de V3X : 48 h de seed dans les 14 jours"><span class="lib">Ancien torrent sur V3X</span><span>gardé en partage jusqu'au ${esc(dateCourte(r.v3x.jusqua))} vers ${esc(new Date(r.v3x.jusqua).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }))} (48 h de seed exigées) : Remplacer le laissera en place d'ici là, à refaire ensuite</span></div>` : "");
+}
+function boutonRemplacer(x) {
+  if (!x.remplacement || !x.tmdb) return "";
+  const titre = `${x.titre}${x.type === "tv" && x.saison != null ? ` — saison ${x.saison}` : ""}`;
+  const g = x.j ? Math.round(x.j.globale) : null, moins = x.nouvelle != null && g != null && x.nouvelle < g;
+  const remplacer = `<button type="button"${moins ? "" : ' class="principal"'} data-lancer="16" data-oeuvre="${x.type}|${x.tmdb}" data-titre="Remplacer : ${esc(titre)}" title="Lance Remplacer pour cette œuvre seulement : il montre ce qui part à la corbeille et te demande de confirmer">${moins ? "Remplacer quand même" : "Remplacer l'ancienne"}</button>`;
+  // 28/11/2026 : retirer la nouvelle version (qBittorrent + son fichier) et garder ton fichier
+  const r = x.remplacement;
+  const annuler = `<button type="button"${moins ? ' class="principal"' : ""} data-annuler="${esc(r.hash)}" data-type="${x.type}" data-id="${x.tmdb}" data-saison="${x.saison ?? ""}" data-dossier="${esc(x.dossier || "")}"
+    data-titre="${esc(titre)}" data-nom="${esc(r.nom)}" data-taille="${esc(r.taille ? go(r.taille) : "")}" data-notes="${esc(x.nouvelle != null && g != null ? `${x.nouvelle} contre ${g} pour ton fichier` : "")}"
+    title="Retire la nouvelle version de qBittorrent avec son fichier (jumeaux des autres trackers compris) ; ton fichier reste en place${suiviLigne(x) ? " ; le suivi ignore ensuite cette version" : ""}">Annuler la nouvelle version</button>`;
+  return moins ? annuler + remplacer : remplacer + annuler;
+}
+async function annulerNouvelle(b) {
+  const D = b.dataset;
+  if (!confirm(`Annuler la nouvelle version de « ${D.titre} » ?\n\n${D.nom}${D.taille ? ` (${D.taille})` : ""}${D.notes ? `\nNotes : ${D.notes}.` : ""}\n\nElle est retirée de qBittorrent et son fichier est SUPPRIMÉ DÉFINITIVEMENT du NAS (pas de corbeille), avec les jumeaux des autres trackers qui le partagent. Ton fichier actuel reste en place.`)) return;
+  b.disabled = true;
+  try {
+    await Suivis.action({ action: "annulerNouvelle", hash: D.annuler, type: D.type, id: Number(D.id), saison: D.saison === "" ? null : Number(D.saison), dossier: D.dossier || null });
+    message(`« ${D.titre} » : nouvelle version supprimée, ton fichier reste en place.`);
+    signatureR = ""; await charger();
+  } catch (e) { b.disabled = false; message(`Annulation impossible : ${e.message}`, true); }
+}
+
+function ligne(x) {
+  const an = x.annee ? ` <span class="an">(${esc(x.annee)})</span>` : "";
+  const nom = `${esc(x.titre)}${an}${x.type === "tv" ? ` · ${x.saison == null ? "saison ?" : x.saison === 0 ? "Épisodes spéciaux" : "Saison " + x.saison}` : ""}`;
+  const j = x.j;
+  const manque = j ? j.crit.filter((c) => !c.ok).map((c) => c.lib) : [];
+  const q = encodeURIComponent(`${x.titre}${x.annee ? " " + x.annee : ""}`);
+  const lien = `/libraryscore/recherche?q=${q}&type=${x.type === "tv" ? "tv" : "movie"}${x.tmdb ? "&tmdb=" + x.tmdb : ""}`;
+  const g = j ? Math.round(j.globale) : null;
+  const note = !j ? `<div class="chiffre sous">non noté</div>`
+    : `<div class="chiffre">note <b>${g}</b><span class="sous"> / 100</span><div class="barre"><i class="${x.groupe === "q" ? "bas" : ""}" style="width:${Math.min(100, g)}%"></i></div>
+      <div class="notes">vidéo ${nb(j.NV.note, 0)} · audio ${nb(j.NA, 0)}</div>
+      <div class="sous" title="la note sans le poids : vidéo et audio comparés à l'idéal du profil, × les critères non respectés">qualité ${Math.round(x.qualite)} %</div></div>`;
+  const goh = j?.goh;
+  const poids = `<div class="chiffre"><b>${go(x.taille)}</b>${x.type === "tv" && x.nb > 1 ? ` <span class="sous">(${nb(x.taille / 1e9 / x.nb, 2)} Go/ép.)</span>` : ""}<br>
+      ${goh ? `<span class="${x.plafond && goh > x.plafond ? "trop" : "sous"}">${nb(goh, 2)} Go/h</span> <span class="sous">· ${x.plafond ? "plafond " + nb(x.plafond) : "sans limite"}</span><br>` : ""}
+      ${x.faits?.video ? `<span class="sous">vidéo ${x.faits.videoMesure === "estime" ? "≈ " : ""}${nb(x.faits.video)} Mb/s</span>` : ""}</div>`;
+  return `<div class="l">
+    <div><div class="titre">${nom}</div><div class="sous">${reg.dossier === "tout" && x.dossier && DOSSIERS.length > 1 ? `<span class="dossier">${esc(nomDe(x.dossier))}</span>` : ""}${esc(x.chemin)}</div>${badges(x)}
+      ${manque.length ? `<div class="manque">Manque : ${esc(manque.join(", "))}</div>` : ""}
+      ${ligneC411(x)}${blocRemplacement(x)}${blocSuivi(x)}${Suivis.ouvert === "l:" + x.cle ? Suivis.fenetre(cibleLigne(x), { profilNavigateur: x.P, aUnFichier: true }) : ""}</div>
+    ${note}${poids}
+    <div class="actions">${boutonRemplacer(x)}${boutonSuivre(x)}<a href="${lien}" target="_blank" rel="noopener">Chercher sur C411</a>${boutonGarde(x)}${x.gain > 0.05 ? `<span class="gain">≈ ${nb(x.gain, x.gain >= 10 ? 0 : 1)} Go à gagner</span>` : ""}</div>
+    ${pourquoi(x)}
+  </div>`;
+}
+
+// ---------- Affichage ----------
+const LOT = 200, montres = { q: LOT, p: LOT, o: LOT, n: LOT };
+function afficher() {
+  if (!DONNEES || !PROFILS) return;
+  reg.seuil = Number($("seuil").value) || 0; reg.part = $("c-part").checked; ecrire(CLE_REG, reg);
+  const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const f = norm($("q").value.trim());
+  const ouverts = new Set([...document.querySelectorAll(".l details.pourquoi[open]")].map((d) => d.closest(".l")?.dataset.cle));
+  const vus = DONNEES.lignes
+    .filter((x) => reg.dossier === "tout" || x.dossier === reg.dossier)
+    .filter((x) => !(reg.part && x.partage))
+    .filter((x) => !f || norm(x.titre).includes(f) || norm(x.chemin).includes(f))
+    .map((x) => classer({ ...x, P: profilLigne(x), remplacement: REMPL[x.cle] || null }));
+  if (reg.dossier === "tout" && DOSSIERS.length) dessinerDossiers(); // pastilles : un profil a pu changer (« Enregistrer », équipement)
+  const G = {
+    q: vus.filter((x) => x.groupe === "q").sort((a, b) => a.qualite - b.qualite || a.titre.localeCompare(b.titre)),
+    p: vus.filter((x) => x.groupe === "p").sort((a, b) => b.gain - a.gain),
+    o: vus.filter((x) => x.groupe === "o").sort((a, b) => a.titre.localeCompare(b.titre) || (a.saison ?? 0) - (b.saison ?? 0)),
+    n: vus.filter((x) => x.groupe === "n").sort((a, b) => a.titre.localeCompare(b.titre)),
+    // lot 3d : vues transversales (une ligne y figure en plus de son groupe de qualité)
+    r: vus.filter((x) => x.remplacement).sort((a, b) => a.titre.localeCompare(b.titre) || (a.saison ?? 0) - (b.saison ?? 0)),
+  };
+  for (const k of ["q", "p", "o", "n", "r"]) {
+    const l = G[k], m = montres[k];
+    $("liste-" + k).innerHTML = (l.length ? l.slice(0, m).map((x) => ligne(x).replace('<div class="l">', `<div class="l" data-cle="${esc(x.cle)}">`)).join("") : `<div class="vide">Rien ici avec ce profil et ces réglages.</div>`)
+      + (l.length > m ? `<button type="button" class="plus" data-g="${k}">Afficher ${Math.min(LOT, l.length - m)} de plus (${l.length - m} restantes)</button>` : "");
+  }
+  document.querySelectorAll(".l[data-cle]").forEach((d) => { if (ouverts.has(d.dataset.cle)) d.querySelector("details.pourquoi")?.setAttribute("open", ""); });
+  const part = (l) => l.filter((x) => x.partage).length;
+  const gainTot = G.p.reduce((t, x) => t + x.gain, 0);
+  $("s-q").textContent = `${G.q.length} · qualité sous ${reg.seuil} % de l'idéal du profil, de la plus basse à la plus haute${part(G.q) ? ` · ${part(G.q)} en partage` : ""}`;
+  $("s-p").textContent = `${G.p.length} · qualité suffisante mais au-dessus du plafond, par place à gagner, ≈ ${nb(gainTot, 0)} Go au total${part(G.p) ? ` · ${part(G.p)} en partage` : ""}`;
+  const nbMain = G.o.filter((x) => x.garde).length;
+  $("s-o").textContent = `${G.o.length} · qualité suffisante et sous le plafond${nbMain ? `, ou gardés à la main (${nbMain})` : ""}`;
+  $("s-n").textContent = `${G.n.length} · durée ou débit illisible`;
+  const prets = G.r.length;
+  $("s-r").textContent = `${prets} · une nouvelle version ajoutée depuis Rechercher est terminée : l'ancienne peut partir à la corbeille des scripts`;
+  const choisiAvant = (reg.groupe === "r" && !G.r.length) || (reg.groupe === "n" && !G.n.length) ? "tout" : reg.groupe;
+  $("bandeau").hidden = !prets || choisiAvant === "r";
+  if (prets) $("bandeau").innerHTML = `<span><b>${prets}</b> nouvelle${prets > 1 ? "s" : ""} version${prets > 1 ? "s" : ""} prête${prets > 1 ? "s" : ""} : l'ancienne peut être remplacée.</span><button type="button" data-g="r">Voir les remplacements</button>`;
+  if (!["tout", "q", "p", "o", "n", "r", "s"].includes(reg.groupe)) reg.groupe = "tout"; // ancien onglet (essai « À uploader »)
+  // onglet vide pour l'instant (nouvelles versions pas encore reçues de qBittorrent) : « Tout » affiché, le choix est gardé
+  const choisi = (reg.groupe === "r" && !G.r.length) || (reg.groupe === "n" && !G.n.length) || (reg.groupe === "s" && !Suivis.etat) ? "tout" : reg.groupe;
+  const films = vus.filter((x) => x.type === "movie").length, saisons = vus.length - films;
+  const onglet = (g, n, l, c = "") => `<button type="button" class="onglet ${c}${choisi === g ? " choisi" : ""}" data-g="${g}" aria-pressed="${choisi === g}"><span class="n">${n}</span><span class="lib">${l}</span></button>`;
+  $("onglets").innerHTML = onglet("tout", "Tout", `${films} films, ${saisons} saisons`)
+    + onglet("q", G.q.length, "Qualité insuffisante", "q")
+    + onglet("p", G.p.length, `Trop lourds · ≈ ${nb(gainTot, 0)} Go à gagner`, "p")
+    + onglet("o", G.o.length, "À garder", "o")
+    + (G.n.length ? onglet("n", G.n.length, "Non notés", "n") : "")
+    + (G.r.length ? onglet("r", G.r.length, "Remplacements", "r") : "")
+    + ongletSuivis(onglet);
+  document.querySelectorAll("#onglets button, #bandeau button[data-g]").forEach((b) => b.onclick = () => { reg.groupe = b.dataset.g; ecrire(CLE_REG, reg); afficher(); });
+  const voir = (g) => choisi === "tout" || choisi === g;
+  $("sec-r").hidden = choisi !== "r";
+  $("zone-s").hidden = choisi !== "s";
+  if (choisi === "s") afficherSuivis();
+  $("sec-q").hidden = !voir("q"); $("sec-p").hidden = !voir("p");
+  $("sec-o").hidden = !voir("o"); $("sec-n").hidden = !voir("n") || !G.n.length;
+  if (R4K) dessinerR4K(); // carte du rangement des 4K HDR : vue « Tout » ou dossier de départ
+  if (choisi === "o") $("sec-o").open = true;
+  if (choisi === "n") $("sec-n").open = true;
+}
+["seuil", "c-part"].forEach((id) => $(id).addEventListener("input", afficher));
+let attente; $("q").addEventListener("input", () => { clearTimeout(attente); attente = setTimeout(afficher, 150); });
+function message(t, erreur = false) {
+  $("msg").hidden = false; $("msg").className = "etat" + (erreur ? " erreur" : ""); $("msg").textContent = t;
+  clearTimeout(message.t); message.t = setTimeout(() => { $("msg").hidden = true; }, 6000);
+}
+async function changerGarde(b) {
+  const id = b.dataset.id, garder = b.dataset.garder === "1";
+  b.disabled = true;
+  try {
+    const rep = await fetch("/api/gardes", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, garder, titre: b.dataset.titre, annee: b.dataset.annee }) });
+    const r = await rep.json().catch(() => ({}));
+    if (!rep.ok) throw new Error(r.erreur || `erreur HTTP ${rep.status}`);
+    if (garder) GARDES[id] = { titre: b.dataset.titre, annee: b.dataset.annee, date: new Date().toISOString() };
+    else delete GARDES[id];
+    message(garder ? `« ${b.dataset.titre} » : tu gardes ta version (rangé dans « À garder »).` : `« ${b.dataset.titre} » : de nouveau classé selon sa note.`);
+    afficher();
+  } catch (e) { b.disabled = false; message(`Enregistrement impossible : ${e.message}`, true); }
+}
+document.querySelector("main").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button[data-garder]"); if (b) return changerGarde(b);
+  const an = ev.target.closest("button[data-annuler]"); if (an) return annulerNouvelle(an);
+  const p = ev.target.closest("button.plus"); if (p) { montres[p.dataset.g] += LOT; afficher(); }
+  const l = ev.target.closest("button[data-lancer]"); if (l) return lancerAction(l.dataset.lancer, l.dataset.oeuvre ? { oeuvre: l.dataset.oeuvre } : {}, l.dataset.titre);
+});
+
+// ---------- Lot 3d : lancer Remplacer sans quitter la page (console dans un panneau) ----------
+// Même mécanisme que le tableau de bord : POST /api/lancer, sortie en direct par /api/flux, réponses par /api/entree.
+let flux = null, enCoursId = null;
+function ouvrirTiroir(titre) {
+  $("tiroir-titre").textContent = titre; $("tiroir").hidden = false;
+  if (!flux) {
+    flux = new EventSource("/api/flux");
+    flux.onmessage = (m) => {
+      const e = JSON.parse(m.data), con = $("console");
+      const bas = con.scrollTop + con.clientHeight >= con.scrollHeight - 30;
+      if (e.type === "reprise") { con.textContent = e.texte || ""; etatTiroir(e.enCours); }
+      else if (e.type === "sortie") con.textContent += e.texte;
+      else if (e.type === "debut") etatTiroir({ id: e.id, titre: e.titre });
+      else if (e.type === "fin") { etatTiroir(null, e.libelle); charger(); }
+      if (bas) con.scrollTop = con.scrollHeight;
+    };
+  }
+}
+function etatTiroir(enCours, fin) {
+  enCoursId = enCours ? enCours.id : null;
+  $("tiroir-etat").textContent = enCours ? "en cours…" : fin ? `${fin} — la page est rechargée` : "";
+  $("tiroir-arreter").hidden = !enCours;
+  $("tiroir-entree").disabled = !enCours;
+}
+async function lancerAction(id, valeurs, titre) {
+  ouvrirTiroir(titre);
+  try {
+    const rep = await fetch("/api/lancer", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, valeurs }) });
+    const r = await rep.json().catch(() => ({}));
+    if (!rep.ok) throw new Error(r.erreur || `erreur HTTP ${rep.status}`);
+    setTimeout(() => $("tiroir-entree").focus(), 300);
+  } catch (e) { $("console").textContent += `\n>>> Lancement impossible : ${e.message}\n`; }
+}
+async function repondre(texte) {
+  try {
+    const rep = await fetch("/api/entree", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ texte }) });
+    if (!rep.ok) throw new Error((await rep.json().catch(() => ({}))).erreur || rep.status);
+  } catch (e) { $("console").textContent += `\n>>> Réponse non envoyée : ${e.message}\n`; }
+}
+$("tiroir-form").addEventListener("submit", (ev) => { ev.preventDefault(); const t = $("tiroir-entree").value; $("tiroir-entree").value = ""; repondre(t); });
+$("tiroir-form").querySelectorAll("button[data-rep]").forEach((b) => b.onclick = () => repondre(b.dataset.rep));
+$("tiroir-fermer").onclick = () => { $("tiroir").hidden = true; };
+$("tiroir-arreter").onclick = () => fetch("/api/arreter", { method: "POST" });
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !$("tiroir").hidden && document.activeElement !== $("tiroir-entree")) $("tiroir").hidden = true; });
+
+// ---------- Téléchargement semi-automatique (lot D, 24/11/2026) : onglet « Suivis », bouton « Suivre… » des lignes ----------
+// État : /api/suivis (telechargement-auto.js), redemandé toutes les 30 s tant que la page est visible. La fenêtre « Suivre » et les
+// actions sont dans suivis.js (communs avec la page Rechercher). Les notes de l'onglet sont celles du serveur (profil du suivi).
+const suiviLigne = (x) => (x.tmdb && Suivis.etat ? Suivis.de(x.type, x.tmdb, x.saison, DOSSIERS.length ? x.dossier : "") : null);
+const autoHash = (h) => !!h && !!Suivis.etat?.suivis.some((s) => s.dernier?.auto && s.dernier.hash === String(h).toLowerCase());
+const cibleLigne = (x) => ({ type: x.type, id: x.tmdb, saison: x.type === "tv" ? x.saison : null, dossier: DOSSIERS.length ? x.dossier : "", titre: x.titre, annee: x.annee || null });
+function boutonSuivre(x) {
+  if (!x.tmdb || !Suivis.etat || Suivis.etat.sansQbit || (x.type === "tv" && x.saison == null)) return "";
+  const su = suiviLigne(x);
+  return `<button type="button" class="${su ? "" : "principal"}" data-suivre="l:${esc(x.cle)}" title="${su ? "Changer le profil, traiter maintenant ou arrêter le suivi" : "Téléchargement semi-automatique : l'outil télécharge une meilleure version qui remplit tous les critères du profil"}">${su ? "Suivi…" : "Suivre…"}</button>`;
+}
+function blocSuivi(x) {
+  const su = suiviLigne(x);
+  if (!su?.proposees?.length) return "";
+  const p = su.proposees[0];
+  return `<div class="bloc jaune" title="${esc(p.titre)}"><span class="lib">${su.proposees.length} version${su.proposees.length > 1 ? "s" : ""} proposée${su.proposees.length > 1 ? "s" : ""}</span><span>${p.note}${p.ecart != null ? ` (+${p.ecart})` : ""}${p.estime ? ", note estimée d'après le nom (V3X)" : ""}${p.manque.length ? `, il manque : ${esc(p.manque.join(", "))}` : ""} · onglet Suivis</span></div>`;
+}
+// 28/11/2026 : œuvre qui a reçu une nouvelle version : hors de l'onglet Suivis (suivi arrêté après « Remplacer l'ancienne ») ;
+// un téléchargement bloqué reste affiché (il faut choisir : reprendre, autre version, supprimer)
+const sortie = (s) => !!s.sortir && s.etat === "attente";
+function ongletSuivis(onglet) {
+  const E = Suivis.etat;
+  if (!E || E.sansQbit) return "";
+  const bl = E.suivis.filter((s) => s.etat === "bloque").length, pr = E.suivis.filter((s) => s.proposees?.length && !["attente", "bloque"].includes(s.etat)).length;
+  const extra = [bl ? `<span class="alerte">${bl} bloqué${bl > 1 ? "s" : ""}</span>` : "", pr ? `${pr} proposée${pr > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ");
+  return onglet("s", E.suivis.filter((s) => !sortie(s)).length, `Suivis${extra ? " · " + extra : ""}`, "s");
+}
+const goS = (o) => (o == null ? "?" : go(o));
+const quand = (iso) => iso ? new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+const NOMS_TR_S = { c411: "C411", ygg: "YggReborn", tr4ker: "TR4KER", v3x: "V3X" };
+function titreSuivi(s) {
+  return `${esc(s.titre)}${s.annee && s.type !== "tv" ? ` <span class="an">(${esc(s.annee)})</span>` : ""}${s.type === "tv" ? ` · ${s.saison === 0 ? "Épisodes spéciaux" : "Saison " + s.saison}` : ""}`;
+}
+function badgesSuivi(s) {
+  const E = Suivis.etat;
+  return `<div class="badges"><span class="b suivi">${esc(s.profil)}</span>${E.dossiers.length > 1 || s.type === "tv" ? `<span class="b">${esc(Suivis.nomDossier(s.dossier))}</span>` : ""}${s.etat === "file" && !s.dejaAuto ? `<span class="b">première recherche complète</span>` : ""}${s.type === "tv" ? `<span class="b">saison complète seulement</span>` : ""}</div>`;
+}
+const actionS = (a, s, lib, o = {}) => `<button type="button"${o.principal ? ' class="principal"' : ""} data-sa="${a}" data-cle="${esc(s.cle)}"${o.hash ? ` data-hash="${esc(o.hash)}"` : ""}${o.confirmer ? ` data-confirmer="${esc(o.confirmer)}"` : ""}${o.titre ? ` title="${esc(o.titre)}"` : ""}>${lib}</button>`;
+const lienRecherche = (s) => `/libraryscore/recherche?q=${encodeURIComponent(`${s.titre}${s.annee && s.type !== "tv" ? " " + s.annee : ""}`)}&type=${s.type}&tmdb=${s.id}`;
+const noteActuelle = (s) => s.resultat?.actuelle != null ? `ta ${s.type === "tv" ? "saison" : "version"} <b>${s.resultat.actuelle}</b>` : s.resultat ? `<span class="sous">pas dans ce dossier</span>` : "";
+function ligneSuiviHtml(s, genre, rang) {
+  const D = s.dernier, R = s.resultat || {};
+  let bloc = "", note = `<div class="chiffre">${noteActuelle(s)}</div>`, poids = `<div class="chiffre"></div>`, actions = "";
+  if (genre === "bloque") {
+    bloc = `<div class="bloc alerte"><span class="lib">Bloqué à ${Math.floor((D.prog || 0) * 100)} %, mis en pause${D.bloque ? ` le ${quand(D.bloque)}` : ""}</span><span>${esc(D.titre)} · ${NOMS_TR_S[D.tracker] || esc(D.tracker)} · ${D.seeders >= 0 ? D.seeders + " seeders" : "seeders ?"} · ajouté le ${quand(D.ajoute)}</span></div>`;
+    note = `<div class="chiffre">nouvelle <b>${D.note ?? "?"}</b>${D.ancienne != null ? `<div class="sous">ta version ${D.ancienne}</div>` : ""}</div>`;
+    poids = `<div class="chiffre"><b>${goS(D.taille)}</b></div>`;
+    actions = actionS("reprendre", s, "Reprendre", { principal: true }) + actionS("autre", s, "Choisir une autre version", { confirmer: "Supprimer ce téléchargement (et ses données) et chercher une autre version ?" })
+      + actionS("supprimer", s, "Supprimer le téléchargement", { confirmer: "Supprimer ce téléchargement de qBittorrent, avec ses données téléchargées ? Le suivi continue." });
+  } else if (genre === "propose") {
+    const p = s.proposees[rang];
+    bloc = `<div class="bloc jaune"><span class="lib">${esc(p.titre)}</span><span>${NOMS_TR_S[p.tracker] || esc(p.tracker)} · ${p.seeders >= 0 ? p.seeders + " seeders" : "seeders ?"}${R.date ? ` · vue le ${quand(R.date)}` : ""}</span></div>${p.manque.length ? `<div class="manque">Manque : ${esc(p.manque.join(", "))}</div>` : ""}${p.estime ? `<div class="manque" title="La fiche V3X n'a pas de NFO (MediaInfo), et ce fichier n'existe pas sur tes autres trackers : la note vient du nom de la release">Note estimée d'après le nom (V3X) : jamais téléchargée toute seule</div>` : ""}`;
+    note = `<div class="chiffre">proposée <b>${p.estime ? "≈ " : ""}${p.note}</b>${p.ecart != null ? ` <span class="mieux">+${p.ecart}</span><div class="sous">ta version ${R.actuelle}</div>` : `<div class="sous">pas dans ce dossier</div>`}</div>`;
+    poids = `<div class="chiffre"><b>${goS(p.taille)}</b></div>`;
+    actions = (["attente", "bloque"].includes(s.etat) ? "" : actionS("telecharger", s, "+ qBittorrent", { principal: true, hash: p.hash, titre: "Ajouter cette version à qBittorrent (démarrée), dans le dossier du suivi" }))
+      + `<a href="${lienRecherche(s)}" target="_blank" rel="noopener">Voir dans Rechercher</a>` + actionS("ignorer", s, "Ignorer", { hash: p.hash, titre: "Ne plus proposer cette version" });
+  } else if (genre === "file") {
+    const enC = Suivis.etat.enCours?.cle === s.cle;
+    bloc = enC ? `<div class="bloc"><span class="lib">En cours</span><span>${esc(Suivis.etat.enCours.etape)}</span></div>` : R.message && /^erreur/.test(R.message) ? `<div class="bloc alerte"><span class="lib">Dernier essai</span><span>${esc(R.message)}</span></div>`
+      : R.message && /limite de \d+ téléchargements automatiques V3X/.test(R.message) ? `<div class="bloc"><span class="lib">Attend demain</span><span>${esc(R.message)}</span></div>` : "";
+    actions = (enC ? "" : actionS("traiter", s, "Traiter maintenant", { titre: "En tête de la file, traitée tout de suite (même hors de la plage horaire)" })) + actionS("arreter", s, "Arrêter le suivi", { confirmer: "Arrêter le suivi de cette œuvre ?" });
+  } else {
+    if (s.etat === "attente") bloc = `<div class="bloc pret"><span class="lib">${D.auto ? "Téléchargé automatiquement" : "Ajouté depuis les propositions"} le ${quand(D.ajoute)}</span><span>${D.termine ? "terminé : à confirmer dans l'onglet Remplacements ; le suivi reprend ensuite, comparé au nouveau fichier" : `en cours (${Math.floor((D.prog || 0) * 100)} %)`} · ${esc(D.titre)} · ${NOMS_TR_S[D.tracker] || esc(D.tracker || "")}${D.note != null ? ` · note ${D.note}` : ""}</span></div>`
+      + (D.bloqueSansPause && !D.termine ? `<div class="bloc alerte"><span class="lib">Bloqué à ${Math.floor((D.prog || 0) * 100)} % depuis le ${quand(D.bloqueSansPause)}</span><span>V3X : <b>pas mis en pause</b> (règle du site : jamais d'arrêt avant 48 h de seed)</span></div>` : "");
+    else if (s.etat === "erreur") bloc = `<div class="bloc alerte"><span class="lib">À corriger</span><span>${esc(R.message || "")}</span></div>`;
+    else if (R.date) bloc = `<div class="bloc"><span class="lib">${R.message === "à jour" ? "À jour" : R.message ? esc(R.message.charAt(0).toUpperCase() + R.message.slice(1)) : "Vérifié"}</span><span>${R.conforme ? `meilleure version conforme : ${R.conforme.note}${R.actuelle != null ? ` (${R.conforme.note - R.actuelle >= 0 ? "+" : "−"}${Math.abs(R.conforme.note - R.actuelle)}${R.conforme.note - R.actuelle < Suivis.etat.reglage.ecart ? ` : sous les ${Suivis.etat.reglage.ecart} points` : ""})` : ""} · ` : ""}${R.versions || 0} versions vues, ${R.lues || 0} fiches lues · vérifié le ${quand(R.date)}</span></div>`;
+    const ici = Suivis.ouvert === "s:" + s.cle;
+    actions = (s.etat === "attente" ? (D?.bloqueSansPause && !D.termine ? actionS("supprimer", s, "Supprimer le téléchargement…", { confirmer: "Torrent V3X : le retirer avant 48 h de seed peut compter comme « hit and run » sur V3X. Le supprimer quand même de qBittorrent, avec ses données téléchargées ? Le suivi continue." }) : "") : `<button type="button" data-suivre="s:${esc(s.cle)}">Changer le profil…</button>`) + actionS("arreter", s, "Arrêter le suivi", { confirmer: "Arrêter le suivi de cette œuvre ? Les téléchargements déjà ajoutés restent dans qBittorrent." });
+    if (ici) bloc += Suivis.fenetre({ type: s.type, id: s.id, saison: s.saison, dossier: s.dossier, titre: s.titre, annee: s.annee });
+  }
+  return `<div class="l"><div><div class="titre">${genre === "file" ? `${rang + 1}. ` : ""}${titreSuivi(s)}</div>${badgesSuivi(s)}${bloc}</div>${note}${poids}<div class="actions">${actions}</div></div>`;
+}
+function carteSuivis(cls, titre, sous, lignes, replie = false) {
+  if (!lignes.length) return "";
+  const t = `<div class="groupe-tete"><h2${replie ? ' style="display:inline"' : ""}>${titre}</h2> <span class="sous">${sous}</span></div>`;
+  return replie ? `<details class="carte groupe ${cls}" open><summary>${t}</summary><div class="liste">${lignes.join("")}</div></details>`
+    : `<section class="carte groupe ${cls}">${t}<div class="liste">${lignes.join("")}</div></section>`;
+}
+let REG_OUVERT = false;
+function reglagesAuto() {
+  const E = Suivis.etat, r = E.reglage, rm = E.remplacement || { supprimer: true, seuil: 50, vider: true, jours: 7 };
+  const coche = (v) => (v ? " checked" : "");
+  const films = E.dossiers.filter((x) => x.type !== "series");
+  const lignesP = E.profils.map((p) => `<tr><td>${esc(p.nom)}${p.maVersion ? " (ta version)" : ""}</td><td>${films.length > 1 ? `<select data-ra-dossier="${esc(p.nom)}">${films.map((x) => `<option value="${esc(x.cle)}"${Suivis.sansBarre(x.cle) === Suivis.sansBarre(p.dossier) ? " selected" : ""}>${esc(x.nom)}</option>`).join("")}</select>` : esc(films[0]?.nom || "dossier par défaut de qBittorrent")}</td><td class="aide">${p.base ? "profil de base" : "ton profil"}</td></tr>`).join("");
+  return `<div class="reg-auto" id="reg-auto"${REG_OUVERT ? "" : " hidden"}>
+    <fieldset><legend>Téléchargement automatique</legend>
+      <label><input type="radio" name="ra-actif" value="1"${coche(r.actif)}> Activé</label>
+      <label><input type="radio" name="ra-actif" value="0"${coche(!r.actif)}> Arrêté <span class="aide">(les œuvres restent suivies, rien n'est traité ni téléchargé)</span></label></fieldset>
+    <fieldset><legend>Quand traiter la file d'attente</legend>
+      <label><input type="radio" name="ra-quand" value="ajout"${coche(r.quand === "ajout")}> Dès qu'une œuvre est ajoutée</label>
+      <label><input type="radio" name="ra-quand" value="plage"${coche(r.quand === "plage")}> Dans la plage <input type="time" id="ra-debut" value="${esc(r.debut)}"> à <input type="time" id="ra-fin" value="${esc(r.fin)}"></label>
+      <span class="aide">Heure de la machine. « Traiter maintenant » passe outre la plage. Les recherches faites à la main dans Rechercher passent toujours devant.</span></fieldset>
+    <fieldset><legend>Limites</legend>
+      <label>Téléchargements automatiques par jour au maximum <input type="number" id="ra-jour" min="1" max="100" value="${r.parJour}"></label>
+      <span class="aide">10 par défaut. Au-delà : la file attend le lendemain. Les versions proposées ajoutées à la main ne comptent pas.</span>
+      <label>dont sur V3X au maximum <input type="number" id="ra-jour-v3x" min="1" max="30" value="${r.parJourV3x ?? 10}"></label>
+      <span class="aide">10 par défaut, 30 au plus (rythme accordé par le staff de V3X). Au-delà : la même release prise sur un autre tracker coché s'il l'a, sinon l'œuvre attend le lendemain. Une version V3X notée d'après son nom seulement n'est jamais téléchargée toute seule : elle est proposée.</span>
+      <label>Espace libre minimum <input type="number" id="ra-espace" min="0" step="10" value="${r.espaceMin}"> Go</label>
+      <span class="aide">Sur le dossier de destination, taille du torrent comprise ; en dessous : reporté au lendemain.</span>
+      <label>Écart minimum avec ton fichier <input type="number" id="ra-ecart" min="1" max="50" value="${r.ecart}"> points</label>
+      <span class="aide">10 par défaut. Sans fichier dans le dossier : la meilleure version conforme suffit.</span></fieldset>
+    <fieldset><legend>Trackers où chercher et surveiller</legend>
+      ${["c411", "ygg", "v3x"].map((t) => { const T = E.trackers?.[t]; return `<label${T?.cle ? "" : ' title="clé absente (Réglages → Clés)"'}><input type="checkbox" data-ra-tr="${t}"${coche(r.trackers.includes(t))}${T?.cle ? "" : " disabled"}> ${esc(T?.nom || NOMS_TR_S[t])}${T?.cle ? "" : ' <span class="aide">(clé absente)</span>'}</label>`; }).join("")}
+      <label>Même release sur plusieurs trackers : <select id="ra-prefere">${[["c411", "C411"], ["seeders", "Le plus de seeders"], ["v3x", "V3X"], ["ygg", "YggReborn"]].map(([v, l]) => `<option value="${v}"${r.prefere === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+      <span class="aide">Indépendant des cases de la page Rechercher. Les pénalités des trackers de Rechercher s'appliquent ; une version n'est téléchargée qu'avec sa fiche lue.</span></fieldset>
+    <fieldset><legend>Notation qui décide</legend>
+      <label><input type="radio" name="ra-mode" value="rapide"${coche(r.mode === "rapide")}> Rapide</label>
+      <label><input type="radio" name="ra-mode" value="pousse"${coche(r.mode === "pousse")}> Poussée</label>
+      <span class="aide">Comme la liste « Notation » des pages, mais gardée sur le serveur : la surveillance tourne sans page ouverte.</span></fieldset>
+    <fieldset><legend>Torrent bloqué</legend>
+      <span>Mis en pause s'il reste plus de <b>6 h</b> au même pourcentage pendant qu'il télécharge, et signalé ici. Torrent V3X : jamais mis en pause (48 h de seed exigées par le site), signalé seulement.</span>
+      <span class="aide">Dans qBittorrent, tu peux aussi cocher « Ne pas compter les torrents lents dans ces limites » (Options → BitTorrent → Mise en file d'attente).</span></fieldset>
+    <fieldset><legend>Anciens fichiers remplacés</legend>
+      <label><input type="checkbox" id="ra-supprimer"${coche(rm.supprimer)}> Supprimer définitivement un ancien fichier noté sous <input type="number" id="ra-seuil" min="1" max="100" value="${rm.seuil}"></label>
+      <span class="aide">Œuvres suivies seulement (note de l'ancien fichier avec le profil du suivi), au moment où tu confirmes « Remplacer l'ancienne ». Seulement si le nouveau fichier est vérifié : terminé à 100 % et contrôlé par qBittorrent, fichiers complets sur le disque, même durée (à 4 min près), bonne œuvre. Sinon, ou note plus haute : corbeille. Le panneau de Remplacer montre le sort de chaque fichier avant que tu confirmes.</span>
+      <label><input type="checkbox" id="ra-vider"${coche(rm.vider)}> Vider la corbeille chaque jour des fichiers de plus de <input type="number" id="ra-jours" min="1" max="365" value="${rm.jours}"> jours</label>
+      <span class="aide">Vers ${E.vidage?.heure ?? 4} h (heure de la machine), toutes les corbeilles des scripts (.corbeille-scripts de chaque dossier).${E.vidage?.dernier ? ` Dernier vidage : ${quand(E.vidage.dernier.date)}, ${E.vidage.dernier.n} fichier${E.vidage.dernier.n > 1 ? "s" : ""} (${go(E.vidage.dernier.octets || 0)}).` : ""} Sans cette case : vidage proposé par « Lancer Remplacer pour toutes les œuvres ».</span></fieldset>
+    <fieldset><legend>Alerte Telegram</legend>
+      <label style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="ra-telegram"${coche(r.telegram)}${E.telegramCle ? "" : " disabled"}> Un message à chaque version meilleure téléchargée ou proposée, et à chaque téléchargement bloqué</label>
+      <span class="aide">${E.telegramCle ? `<button type="button" class="petit" id="ra-essai">Message d'essai</button>` : "Jeton du robot et identifiant de discussion à saisir dans Réglages → Clés (lien « Réglages » de l'accueil)."}</span></fieldset>
+    <fieldset class="plein"><legend>Dossier de destination de chaque profil</legend>
+      ${films.length > 1 ? `<table>${lignesP}</table>` : `<span class="aide">Un seul dossier Films : tous les films y vont.</span>`}
+      <span class="aide">Séries : toujours le dossier des séries (rangement existant, à côté de leurs saisons). Seuls les profils <b>enregistrés</b> servent : un profil « (modifié) » non enregistré n'existe que dans ton navigateur. Un suivi garde le dossier choisi à sa création.</span></fieldset>
+    <div class="boutons"><button type="button" id="ra-fermer">Fermer</button><button type="button" class="principal" id="ra-enreg">Enregistrer</button></div>
+  </div>`;
+}
+async function enregistrerReglagesAuto() {
+  const v = (id) => document.getElementById(id)?.value;
+  const r = { actif: document.querySelector('input[name="ra-actif"]:checked')?.value === "1", quand: document.querySelector('input[name="ra-quand"]:checked')?.value,
+    debut: v("ra-debut"), fin: v("ra-fin"), parJour: Number(v("ra-jour")), parJourV3x: Number(v("ra-jour-v3x") || 10), espaceMin: Number(v("ra-espace")), ecart: Number(v("ra-ecart")),
+    trackers: [...document.querySelectorAll("[data-ra-tr]:checked")].map((x) => x.dataset.raTr), prefere: v("ra-prefere"),
+    mode: document.querySelector('input[name="ra-mode"]:checked')?.value, telegram: !!document.getElementById("ra-telegram")?.checked,
+    dossiers: { ...Suivis.etat.reglage.dossiers, ...Object.fromEntries([...document.querySelectorAll("[data-ra-dossier]")].map((x) => [x.dataset.raDossier, x.value])) },
+    remplacement: { supprimer: !!document.getElementById("ra-supprimer")?.checked, seuil: Number(v("ra-seuil")), vider: !!document.getElementById("ra-vider")?.checked, jours: Number(v("ra-jours")) } };
+  const rep = await fetch("/api/suivis/reglage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(r) });
+  const j = await rep.json().catch(() => ({}));
+  if (!rep.ok) { message(`Réglages non enregistrés : ${j.erreur || rep.status}`, true); return; }
+  await Suivis.charger(); REG_OUVERT = false; message("Réglages du téléchargement automatique enregistrés."); afficher();
+}
+function afficherSuivis() {
+  const E = Suivis.etat;
+  if (!E) { $("zone-s").innerHTML = `<div class="etat">Chargement des suivis…</div>`; return; }
+  const r = E.reglage, esp = Object.values(E.espace || {}).filter((x) => x != null), libre = esp.length ? Math.min(...esp) : null;
+  const pastille = !r.actif ? `<span class="pastille arret">Téléchargement automatique arrêté</span>` : E.report ? `<span class="pastille report" title="${esc(E.report.texte)}">En pause jusqu'à demain</span>` : `<span class="pastille">Téléchargement automatique activé</span>`;
+  const sorties = E.suivis.filter(sortie);
+  const barre = `<section class="carte"><div class="etat-auto">${pastille}
+    <span>${r.quand === "plage" ? `dans la plage <span class="val">${esc(r.debut)} – ${esc(r.fin)}</span>${E.dansPlage ? "" : ' <span class="sous">(hors plage)</span>'}` : "dès l'ajout"}</span>
+    <span>aujourd'hui <span class="val">${E.jour.n} / ${E.jour.max}</span>${E.trackers?.v3x?.cle && r.trackers.includes("v3x") ? ` <span class="sous" title="Limite propre à V3X (réglage, 30 au plus) : au-delà, la même release est prise sur un autre tracker coché, sinon l'œuvre attend le lendemain">dont V3X ${E.jour.v3x || 0} / ${E.jour.maxV3x || 10}</span>` : ""}</span>
+    <span>file d'attente <span class="val">${E.file.length}</span>${E.enCours ? ` <span class="sous">(en cours : ${esc(E.enCours.etape)})</span>` : ""}</span>
+    ${libre != null ? `<span title="Espace libre du dossier le plus rempli">espace libre <span class="val">${go(libre)}</span> <span class="sous">(minimum ${r.espaceMin} Go)</span></span>` : ""}
+    ${E.corbeille != null ? `<span title="Corbeille des scripts (anciens fichiers remplacés) de tous les dossiers${E.remplacement?.vider ? `, vidée chaque jour vers ${E.vidage?.heure ?? 4} h des fichiers de plus de ${E.remplacement.jours} jours` : " : vidée à la main"}">corbeille <span class="val">${go(E.corbeille)}</span>${E.remplacement?.vider ? ` <span class="sous">(vidée chaque jour, plus de ${E.remplacement.jours} j)</span>` : ""}</span>` : ""}
+    <button type="button" id="ra-ouvrir">Réglages</button></div>
+    ${E.report ? `<div class="sous" style="margin-top:6px">${esc(E.report.texte)} : la file reprend demain.</div>` : ""}
+    ${sorties.length ? `<div class="sous" style="margin-top:6px" title="${esc(sorties.map((s) => s.titre).join(", "))}">${sorties.length} œuvre${sorties.length > 1 ? "s ont" : " a"} reçu une nouvelle version : sortie${sorties.length > 1 ? "s" : ""} des suivis (${sorties.filter((s) => s.dernier?.termine).length} à confirmer dans Remplacements, ${sorties.filter((s) => !s.dernier?.termine).length} en téléchargement). Le suivi s'arrête après « Remplacer l'ancienne » ; il reprend si tu annules la nouvelle version.</div>` : ""}
+    ${reglagesAuto()}</section>`;
+  const parEtat = (e) => E.suivis.filter((s) => s.etat === e);
+  const ordre = (a, b) => a.titre.localeCompare(b.titre) || (a.saison ?? 0) - (b.saison ?? 0);
+  const bloques = parEtat("bloque").sort(ordre).map((s) => ligneSuiviHtml(s, "bloque"));
+  const proposees = E.suivis.filter((s) => s.proposees?.length && !["bloque"].includes(s.etat) && !sortie(s)).sort(ordre).flatMap((s) => s.proposees.map((p, i) => ligneSuiviHtml(s, "propose", i)));
+  const file = E.file.map((cle) => E.suivis.find((s) => s.cle === cle)).filter(Boolean).map((s, i) => ligneSuiviHtml(s, "file", i));
+  const autres = E.suivis.filter((s) => !["bloque", "file"].includes(s.etat) && !sortie(s)).sort((a, b) => (b.etat === "attente") - (a.etat === "attente") || (b.etat === "erreur") - (a.etat === "erreur") || ordre(a, b)).map((s) => ligneSuiviHtml(s, "autre"));
+  const vide = !E.suivis.length ? `<section class="carte"><div class="vide">Aucune œuvre suivie. Bouton « Suivre… » sur une ligne de la bibliothèque (autres onglets) ou sur une œuvre de la page Rechercher : l'outil cherche alors une meilleure version qui remplit tous les critères du profil, la télécharge, puis surveille les nouveautés.</div></section>` : "";
+  $("zone-s").innerHTML = barre + vide
+    + carteSuivis("bloque", "Bloqués", `${bloques.length} · plus de 6 h au même pourcentage : mis en pause pour libérer une place dans qBittorrent`, bloques)
+    + carteSuivis("propose", "Versions proposées", `${proposees.length} · meilleures que ton fichier de ${r.ecart} points ou plus, mais un critère du profil manque : jamais téléchargées toutes seules`, proposees)
+    + carteSuivis("file", "File d'attente", `${file.length} · traitées une par une, dans cet ordre${r.quand === "plage" ? `, pendant la plage ${esc(r.debut)} – ${esc(r.fin)}` : ""} ; la suivante dès que le torrent est ajouté à qBittorrent`, file)
+    + carteSuivis("", "Surveillés", `${autres.length} · comparés seulement aux nouveautés des trackers (surveillance de la page Rechercher)`, autres, true);
+  $("ra-ouvrir").onclick = () => { REG_OUVERT = !REG_OUVERT; $("reg-auto").hidden = !REG_OUVERT; };
+  if ($("ra-fermer")) $("ra-fermer").onclick = () => { REG_OUVERT = false; $("reg-auto").hidden = true; };
+  if ($("ra-enreg")) $("ra-enreg").onclick = () => enregistrerReglagesAuto();
+  if ($("ra-essai")) $("ra-essai").onclick = async () => {
+    const rep = await fetch("/api/suivis/essai-telegram", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    const j = await rep.json().catch(() => ({}));
+    message(rep.ok ? "Message d'essai envoyé : regarde Telegram." : `Message non envoyé : ${j.erreur || rep.status}`, !rep.ok);
+  };
+}
+let signatureS = "";
+async function chargerSuivis() {
+  await Suivis.charger();
+  const E = Suivis.etat;
+  const sig = E ? JSON.stringify([E.suivis, E.file, E.enCours, E.jour, E.report]) : "";
+  if (sig !== signatureS) {
+    signatureS = sig;
+    // réglages ouverts en cours de saisie : pas redessinés (la saisie serait perdue)
+    if (!(reg.groupe === "s" && REG_OUVERT)) afficher();
+  }
+}
+setInterval(() => { if (document.visibilityState === "visible" && DONNEES) chargerSuivis(); }, 30000);
+Suivis.brancher({ rafraichir: () => { signatureS = ""; afficher(); }, message });
+
+// ---------- Lot 3d : nouvelles versions prêtes (qBittorrent, seulement les torrents ajoutés depuis Rechercher) ----------
+// Redemandées toutes les 30 s tant que la page est visible : une version qui se termine apparaît sans recharger la page.
+let REMPL = {}, signatureR = "";
+async function chargerRemplacements() {
+  try {
+    const r = await fetch("/api/bibliotheque/remplacements", { cache: "no-store" }).then((x) => (x.ok ? x.json() : null));
+    if (!r) return;
+    const sig = JSON.stringify(Object.entries(r.lignes || {}).map(([k, v]) => [k, v.hash]).sort());
+    REMPL = r.lignes || {};
+    if (sig !== signatureR) { signatureR = sig; afficher(); }
+  } catch (e) { /* serveur injoignable : on réessaie au prochain tour */ }
+}
+setInterval(() => { if (document.visibilityState === "visible" && DONNEES) chargerRemplacements(); }, 30000);
+
+// ---------- Rangement des 4K HDR (lot D4, 24/11/2026) : rangement-4k.js du serveur ----------
+// Opération ponctuelle : les films 4K HDR d'un dossier Films vont dans un autre (Films → Films4k). Liste et vérifications : serveur
+// (/api/rangement-4k) ; notes : ici, avec le profil du DOSSIER D'ARRIVÉE (celui de ce navigateur), pour choisir la version à garder
+// quand le film y est déjà. Le rangement tourne sur le serveur, page fermée ; cette carte montre son avancement.
+let R4K = null, R4K_OUVERT = false, R4K_SRC = null, R4K_DST = null, R4K_CHOIX = {}, R4K_QUAND = "nuit";
+const R4K_MASQUE = "bibliotheque-r4k-masque";
+const nomD4k = (c) => R4K?.dossiers?.find((d) => d.cle === c)?.nom || nomDe(c);
+async function chargerR4K() {
+  try {
+    const q = R4K_SRC && R4K_DST ? `?source=${encodeURIComponent(R4K_SRC)}&dest=${encodeURIComponent(R4K_DST)}` : "";
+    const rep = await fetch("/api/rangement-4k" + q, { cache: "no-store" });
+    const r = await rep.json().catch(() => null);
+    if (!r) return;
+    R4K = { ...r, erreur: rep.ok ? null : r.erreur };
+    R4K_SRC = r.source || R4K_SRC; R4K_DST = r.dest || R4K_DST;
+    dessinerR4K();
+  } catch (e) { /* serveur injoignable : au prochain tour */ }
+}
+// note d'un fichier de la base avec le profil du dossier d'arrivée (null si la ligne n'est pas notée)
+function noteR4K(chemin) {
+  const x = DONNEES?.lignes.find((l) => l.cle === chemin);
+  if (!x || !PROFILS || !R4K_DST) return null;
+  const c = classer({ ...x, P: PROFILS.profilDe(cleProfil(R4K_DST)), remplacement: null });
+  return c.j ? Math.round(c.j.globale) : null;
+}
+// décision par film : { ok, garder, existant, raison, notes }
+function decisionR4K(c) {
+  if (c.existants.length > 1) return { ok: false, raison: `${c.existants.length} versions dans ${nomD4k(R4K_DST)} : à régler à la main` };
+  const nS = noteR4K(c.chemin);
+  if (!c.existants.length) return { ok: true, garder: "deplacer", existant: null, notes: { source: nS, existant: null } };
+  const e = c.existants[0], nE = noteR4K(e.chemin);
+  const auto = nS != null && nE != null ? (nS > nE ? "deplacer" : "existant") : null;
+  const garder = R4K_CHOIX[c.chemin]?.garder || auto;
+  const notes = { source: nS, existant: nE };
+  if (!garder) return { ok: false, notes, existant: e.chemin, raison: "notes impossibles à comparer : choisis la version à garder", choix: true };
+  if (garder === "existant" && c.partage) return { ok: false, notes, garder, existant: e.chemin, raison: "la version de " + nomD4k(R4K_SRC) + " (à mettre à la corbeille) est en partage : à régler à la main", choix: true };
+  if (garder === "deplacer" && e.partage) return { ok: false, notes, garder, existant: e.chemin, raison: "la version de " + nomD4k(R4K_DST) + " (à mettre à la corbeille) est en partage : à régler à la main", choix: true };
+  return { ok: true, garder, existant: e.chemin, notes, choix: true };
+}
+function dessinerR4K() {
+  const sec = $("sec-4k");
+  if (!R4K || !DONNEES || !PROFILS || (R4K.dossiers || []).length < 2) { sec.hidden = true; return; }
+  const j = R4K.job;
+  if (j) { sec.hidden = false; sec.innerHTML = jobR4K(j); return; }
+  const l = R4K.candidats || [];
+  const vue = reg.dossier === "tout" || reg.dossier === R4K_SRC;
+  const sig = `${R4K_SRC}|${l.length}`;
+  if (!R4K_OUVERT && (!l.length || !vue || lire(R4K_MASQUE) === sig)) { sec.hidden = true; return; }
+  sec.hidden = false;
+  const tot = l.reduce((t, c) => t + (c.taille || 0), 0);
+  const tete = `<div class="tete4k"><span><b>${l.length} film${l.length > 1 ? "s" : ""} en 4K HDR</b> dans ${esc(nomD4k(R4K_SRC))} (${go(tot)})</span>
+    <span class="sous">les 4K SDR restent ; le HDR demande à Plex une conversion lourde (tone mapping) pour un écran qui ne l'affiche pas</span>
+    ${R4K_OUVERT ? `<button type="button" class="discret" data-r4k="fermer">Fermer</button>` : `<button type="button" data-r4k="ouvrir">Préparer le rangement vers ${esc(nomD4k(R4K_DST))}…</button><button type="button" class="discret" data-r4k="masquer" title="Ne plus afficher cette carte (elle revient si la liste change)">Masquer</button>`}</div>`;
+  if (!R4K_OUVERT) { sec.innerHTML = tete; return; }
+  const P = PROFILS.profilDe(cleProfil(R4K_DST));
+  const opt = (v, c) => R4K.dossiers.map((d) => `<option value="${esc(d.cle)}"${d.cle === v ? " selected" : ""}>${esc(d.nom)}</option>`).join("");
+  const choixD = R4K.dossiers.length > 2 ? `<label>De <select data-r4k-src>${opt(R4K_SRC)}</select></label><label>vers <select data-r4k-dst>${opt(R4K_DST)}</select></label>` : "";
+  let nb = 0, aDeplacer = 0, corb = 0;
+  const lignes = l.map((c) => {
+    const d = decisionR4K(c), coche = d.ok && R4K_CHOIX[c.chemin]?.coche !== false;
+    if (coche) { nb++; if (d.garder === "deplacer") aDeplacer += c.taille || 0; if (d.existant) corb++; }
+    const e = c.existants[0];
+    const nS = d.notes?.source, nE = d.notes?.existant;
+    const sel = d.choix ? `<select data-r4k-garder="${esc(c.chemin)}"><option value="">choisir…</option><option value="deplacer"${d.garder === "deplacer" ? " selected" : ""}>garder celle de ${esc(nomD4k(R4K_SRC))} (déplacée)</option><option value="existant"${d.garder === "existant" ? " selected" : ""}>garder celle de ${esc(nomD4k(R4K_DST))}</option></select>` : "";
+    const quoi = !c.existants.length ? `déplacé vers ${esc(nomD4k(R4K_DST))}${c.partage ? " par qBittorrent (le partage continue)" : ""}`
+      : c.existants.length > 1 ? "" : `déjà dans ${esc(nomD4k(R4K_DST))} : ${esc(e.nom)} · ${go(e.taille)} · ${esc(e.hdr)} · note <b>${nE ?? "?"}</b>${e.partage ? " · en partage" : ""}<br>${sel} <span class="aide">${d.ok ? (d.garder === "existant" ? `celle de ${esc(nomD4k(R4K_SRC))} va à sa corbeille` : `celle de ${esc(nomD4k(R4K_DST))} va à sa corbeille`) : ""}</span>`;
+    return `<tr class="${d.ok ? "" : "off"}"><td><input type="checkbox" data-r4k-coche="${esc(c.chemin)}"${coche ? " checked" : ""}${d.ok ? "" : " disabled"}></td>
+      <td><b>${esc(c.titre)}</b>${c.annee ? ` (${esc(c.annee)})` : ""}<div class="aide">${esc(c.rel || c.nom)}</div>${c.suivi ? `<div class="aide">suivi dans ${esc(nomD4k(R4K_SRC))} (profil ${esc(c.suivi)}) : il cherchera une version pour ${esc(nomD4k(R4K_SRC))}</div>` : ""}</td>
+      <td class="num">${go(c.taille)}<div class="aide">${esc(c.hdr)}${c.partage ? " · en partage" : ""}</div></td><td class="num">note <b>${nS ?? "?"}</b></td>
+      <td>${quoi}${d.ok ? "" : `<div class="etat-erreur">${esc(d.raison)}</div>`}</td></tr>`;
+  }).join("");
+  sec.innerHTML = tete + `${choixD ? `<div class="pied4k">${choixD}</div>` : ""}
+    ${R4K.erreur ? `<div class="etat erreur">${esc(R4K.erreur)}</div>` : ""}
+    <div class="aide">Notes avec le profil de <b>${esc(nomD4k(R4K_DST))}</b> (${esc(P.nom)}) : quand le film y est déjà, la mieux notée est gardée (à égalité, celle de ${esc(nomD4k(R4K_DST))} : rien à copier), l'autre va à la corbeille de son dossier. Même chemin à l'intérieur du dossier. Films à la base du NAS du ${R4K.majLe ? new Date(R4K.majLe).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "?"}.</div>
+    <div class="defile"><table><thead><tr><th></th><th>Film</th><th>Taille</th><th>Note</th><th>Ce qui sera fait</th></tr></thead><tbody>${lignes || `<tr><td colspan="5">Aucun film 4K HDR dans ${esc(nomD4k(R4K_SRC))}.</td></tr>`}</tbody></table></div>
+    <div class="pied4k"><label>Quand <select id="r4k-quand" data-r4k-quand><option value="nuit"${R4K_QUAND === "nuit" ? " selected" : ""}>la nuit (${R4K.nuit?.[0] ?? 1} h – ${R4K.nuit?.[1] ?? 7} h)</option><option value="maintenant"${R4K_QUAND === "maintenant" ? " selected" : ""}>maintenant</option></select></label>
+      <button type="button" class="principal" data-r4k="lancer"${nb ? "" : " disabled"}>Ranger ${nb} film${nb > 1 ? "s" : ""}</button>
+      <span class="aide">${go(aDeplacer)} à déplacer${corb ? ` · ${corb} version${corb > 1 ? "s" : ""} à la corbeille` : ""} · un film à la fois ; hors partage : copie puis suppression (réseau du NAS chargé pendant la copie, l'espace d'un film occupé en double) ; en partage : déplacé par qBittorrent.</span></div>`;
+}
+function jobR4K(j) {
+  const n = (e) => j.items.filter((x) => x.etat === e).length;
+  const a = j.actuel, it = a ? j.items.find((x) => x.chemin === a.chemin) : null;
+  const pc = a && a.total ? Math.min(100, Math.round((100 * a.octets) / a.total)) : 0;
+  const lib = { attente: "en attente", "en cours": "en cours", fait: "fait", erreur: "erreur", retire: "retiré" };
+  const lignes = j.items.map((x) => `<tr><td><b>${esc(x.titre)}</b>${x.annee ? ` (${esc(x.annee)})` : ""}<div class="aide">${esc(x.chemin)}</div></td><td class="num">${go(x.taille || 0)}</td>
+    <td class="etat-${x.etat === "fait" ? "fait" : x.etat === "erreur" ? "erreur" : "x"}">${lib[x.etat] || esc(x.etat)}${x.message ? `<div class="aide">${esc(x.message)}</div>` : ""}</td>
+    <td>${x.etat === "attente" && !j.fini ? `<button type="button" class="discret" data-r4k="retirer" data-chemin="${esc(x.chemin)}">Retirer</button>` : ""}</td></tr>`).join("");
+  const boutons = j.fini
+    ? `${n("erreur") ? `<button type="button" data-r4k="reessayer">Réessayer les erreurs</button>` : ""}<button type="button" class="principal" data-lancer="base" data-titre="Mettre à jour la base du NAS">Mettre à jour la base du NAS</button><button type="button" class="discret" data-r4k="effacer">Effacer ce compte rendu</button>`
+    : `${j.arret ? `<button type="button" class="principal" data-r4k="reprendre">Reprendre</button>` : `<button type="button" data-r4k="arreter">Arrêter</button>`}${n("erreur") ? `<button type="button" class="discret" data-r4k="reessayer">Réessayer les erreurs</button>` : ""}`;
+  return `<div class="tete4k"><span><b>Rangement des 4K HDR</b> : ${esc(nomD4k(j.source))} → ${esc(nomD4k(j.dest))}</span>
+    <span class="num">${n("fait")} fait${n("fait") > 1 ? "s" : ""} sur ${j.items.filter((x) => x.etat !== "retire").length}${n("erreur") ? ` · <span class="etat-erreur">${n("erreur")} en erreur</span>` : ""}</span>
+    <span class="sous">${j.fini ? `terminé le ${quand(j.fini)} : mets la base du NAS à jour, puis analyse les bibliothèques Plex ${esc(nomD4k(j.source))} et ${esc(nomD4k(j.dest))}` : j.attente ? esc(j.attente) : j.quand === "nuit" ? `la nuit (${R4K.nuit?.[0] ?? 1} h – ${R4K.nuit?.[1] ?? 7} h)` : "en cours"}</span>
+    ${boutons}</div>
+    ${it ? `<div>En cours : <b>${esc(it.titre)}</b> · ${a.phase === "qbit" ? "déplacement par qBittorrent" : a.phase === "suppression" ? "suppression de l'original" : "copie"} · ${go(a.octets)} / ${go(a.total)}<div class="barre4k"><i style="width:${pc}%"></i></div></div>` : ""}
+    <details${j.fini ? "" : " open"}><summary class="aide">Détail des films</summary><div class="defile"><table><thead><tr><th>Film</th><th>Taille</th><th>État</th><th></th></tr></thead><tbody>${lignes}</tbody></table></div></details>`;
+}
+$("sec-4k").addEventListener("change", (ev) => {
+  const t = ev.target;
+  if (t.dataset.r4kQuand !== undefined) R4K_QUAND = t.value;
+  else if (t.dataset.r4kCoche !== undefined) { R4K_CHOIX[t.dataset.r4kCoche] = { ...(R4K_CHOIX[t.dataset.r4kCoche] || {}), coche: t.checked }; dessinerR4K(); }
+  else if (t.dataset.r4kGarder !== undefined) { R4K_CHOIX[t.dataset.r4kGarder] = { ...(R4K_CHOIX[t.dataset.r4kGarder] || {}), garder: t.value || null }; dessinerR4K(); }
+  else if (t.dataset.r4kSrc !== undefined || t.dataset.r4kDst !== undefined) { if (t.dataset.r4kSrc !== undefined) R4K_SRC = t.value; else R4K_DST = t.value; R4K_CHOIX = {}; chargerR4K(); }
+});
+$("sec-4k").addEventListener("click", async (ev) => {
+  const b = ev.target.closest("button[data-r4k]"); if (!b) return;
+  const a = b.dataset.r4k;
+  if (a === "ouvrir") { R4K_OUVERT = true; return dessinerR4K(); }
+  if (a === "fermer") { R4K_OUVERT = false; return dessinerR4K(); }
+  if (a === "masquer") { ecrire(R4K_MASQUE, `${R4K_SRC}|${(R4K.candidats || []).length}`); return dessinerR4K(); }
+  const poster = async (url, corps) => {
+    b.disabled = true;
+    try {
+      const rep = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+      const r = await rep.json().catch(() => ({}));
+      if (!rep.ok) throw new Error(r.erreur || `erreur HTTP ${rep.status}`);
+      return r;
+    } catch (e) { message(`Rangement des 4K HDR : ${e.message}`, true); return null; } finally { b.disabled = false; }
+  };
+  if (a === "lancer") {
+    const items = (R4K.candidats || []).map((c) => ({ c, d: decisionR4K(c) })).filter(({ c, d }) => d.ok && R4K_CHOIX[c.chemin]?.coche !== false)
+      .map(({ c, d }) => ({ chemin: c.chemin, garder: d.garder, existant: d.existant, notes: d.notes }));
+    const quandV = $("r4k-quand").value;
+    const nbC = items.filter((x) => x.existant).length;
+    if (!confirm(`Ranger ${items.length} film${items.length > 1 ? "s" : ""} de ${nomD4k(R4K_SRC)} vers ${nomD4k(R4K_DST)}, ${quandV === "nuit" ? "la nuit" : "maintenant"} ?${nbC ? `\n${nbC} version${nbC > 1 ? "s" : ""} en double ${nbC > 1 ? "iront" : "ira"} à la corbeille (vidée après quelques jours).` : ""}\nLes originaux sont supprimés après chaque copie vérifiée.`)) return;
+    const r = await poster("/api/rangement-4k/lancer", { source: R4K_SRC, dest: R4K_DST, quand: quandV, items, profil: PROFILS.profilDe(cleProfil(R4K_DST)).nom });
+    if (r) { R4K_OUVERT = false; R4K_CHOIX = {}; message(`Rangement lancé : ${r.job.items.length} film${r.job.items.length > 1 ? "s" : ""}${r.refus?.length ? ` (${r.refus.length} refusé${r.refus.length > 1 ? "s" : ""} : ${r.refus[0].raison})` : ""}.`); }
+  } else {
+    if (a === "arreter" && !confirm("Arrêter le rangement ? La copie en cours est abandonnée (l'original ne bouge pas) ; un déplacement par qBittorrent en cours va jusqu'au bout.")) return;
+    await poster("/api/rangement-4k/action", { action: a, chemin: b.dataset.chemin });
+  }
+  chargerR4K();
+});
+// avancement : toutes les 5 s pendant un rangement (page visible), sinon toutes les 2 min
+setInterval(() => { if (document.visibilityState === "visible" && DONNEES && R4K?.job && !R4K.job.fini) chargerR4K(); }, 5000);
+setInterval(() => { if (document.visibilityState === "visible" && DONNEES && !R4K_OUVERT) chargerR4K(); }, 120000);
+
+// ---------- Jumeaux de ta bibliothèque (25/11/2026) : jumeaux-bibliotheque.js du serveur ----------
+// La même release sur tes autres trackers, ajoutée sur tes fichiers (rien à télécharger) : tout tourne sur le serveur, page fermée ;
+// cette carte montre l'avancement et les réglages. Listes repliées (ouvertes ou non : gardé dans ce navigateur).
+let JB = null, JB_REG = false, JB_ERR = null;
+const JB_OUVERTS = "bibliotheque-jb-ouverts";
+async function chargerJB() {
+  try {
+    const rep = await fetch("/api/jumeaux", { cache: "no-store" });
+    const r = await rep.json().catch(() => null);
+    if (!rep.ok || !r) { JB = null; $("sec-jb").hidden = true; return; }
+    JB = r; JB_ERR = null;
+    if (!JB_REG) dessinerJB(); // réglages ouverts : pas redessinés (la saisie n'est pas perdue)
+    else majChiffresJB();
+  } catch (e) { /* serveur injoignable : au prochain tour */ }
+}
+const heureJB = (m) => { const h = Math.floor(m / 60), mn = m % 60; return mn ? `${h} h ${String(mn).padStart(2, "0")}` : `${h} h`; };
+const minJB = (hm) => { const x = String(hm || "").match(/^(\d{1,2}):(\d{2})$/); return x ? +x[1] * 60 + +x[2] : 0; };
+function plageJB(r) { return `${heureJB(minJB(r.debut))} – ${heureJB(minJB(r.fin))}`; }
+function prochainePlageJB(r) {
+  if (JB.dansPlage) return "en ce moment";
+  const n = new Date(), x = n.getHours() * 60 + n.getMinutes(), a = minJB(r.debut);
+  return `${x < a ? "aujourd'hui" : "demain"} ${heureJB(a)}`;
+}
+function chiffresJB() {
+  const c = JB.compte, e = JB.envoi;
+  const parTr = e ? Object.entries(e.parTr || {}).filter(([, v]) => v > 0).map(([tr, v]) => `${JB.trackers[tr]?.nom || tr} ${go(v)}`).join(" · ") : "";
+  const diff = JB.nDifferents ?? JB.differents.length;
+  return `<div class="chiffres" id="jb-chiffres">
+    <div class="ok"><b>${c.fait}</b>jumeau${c.fait > 1 ? "x" : ""} ajouté${c.fait > 1 ? "s" : ""} et en partage</div>
+    <div class="att"><b>${c.attente + c.verif}</b>à vérifier${c.verif ? " (1 en cours)" : " (prochaine plage)"}</div>
+    <div><b>${c.comparer}</b>.torrent à comparer</div>
+    <div><b>${diff}</b>différents ou laissés à l'arrêt</div>
+    <div><b>${JB.sansJumeau}</b>sans jumeau sur ces trackers</div>
+    <div title="Envoi cumulé des torrents étiquetés « jumeau » (aussi ceux du partage automatique), d'après qBittorrent"><b>${e ? go(e.total) : "?"}</b>envoyés grâce aux jumeaux${parTr ? `<br><span class="sous">${esc(parTr)}</span>` : ""}</div>
+  </div>`;
+}
+function majChiffresJB() { const el = $("jb-chiffres"); if (el && JB) el.outerHTML = chiffresJB(); }
+function ligneJB(x, actions = "") {
+  const pres = (x.presents || []).map((t) => JB.trackers[t]?.nom || t).join(", ");
+  const quoi = x.genre === "f" ? "hors partage" : pres ? `en partage · ${esc(pres)}` : "en partage";
+  const sais = x.saison != null ? ` · saison ${x.saison}` : "";
+  const cls = x.etat === "fait" ? "ok" : ["partiel", "refuse"].includes(x.etat) ? "non" : "att";
+  const date = x.etat === "fait" ? `ajouté le ${quand(x.date)}` : x.etat === "verif" ? "vérification en cours" : `le ${quand(x.date)}`;
+  return `<div class="lj"><div><div class="titre">${esc(x.titre)} ${x.annee ? `<span class="an">(${esc(x.annee)})</span>` : ""}${esc(sais)}</div>
+      <div class="badges"><span class="b">${quoi}</span><span class="b ${cls}">${esc(x.trNom)}</span></div>
+      <div class="bloc${x.etat === "fait" ? " pret" : ["partiel", "refuse"].includes(x.etat) ? " jaune" : ""}">${x.titreRel ? `<span class="rel">${esc(x.titreRel)}</span>` : ""}<span>${esc(x.detail)}</span>${x.seeders != null && x.seeders >= 0 ? `<span>${x.seeders} seeder${x.seeders > 1 ? "s" : ""}</span>` : ""}</div></div>
+    <div class="sous">${go(x.taille || 0)}<br>${date}</div>
+    <div class="actions">${actions}</div></div>`;
+}
+function listeJB(id, titre, sous, l, actions) {
+  const ouverts = lire(JB_OUVERTS) || {};
+  if (!l.length) return "";
+  return `<details class="liste-jb" data-jb-liste="${id}"${ouverts[id] ? " open" : ""}><summary>${titre} <span class="sous">${sous}</span></summary>${l.map((x) => ligneJB(x, actions(x))).join("")}</details>`;
+}
+function dessinerJB() {
+  const sec = $("sec-jb");
+  if (!JB || JB.sansQbit) { sec.hidden = true; return; }
+  sec.hidden = false;
+  const r = JB.reglage, c = JB.compte;
+  const fini = r.actif && JB.scanLe && !c.chercher && !c.comparer && !c.attente && !c.verif;
+  const pastille = !r.actif ? `<span class="pastille arret">Arrêté</span>` : JB.pause ? `<span class="pastille report">En pause</span>` : fini ? `<span class="pastille">À jour</span>` : `<span class="pastille">En cours</span>`;
+  const soucis = Object.entries(JB.trackers).filter(([k, t]) => r.trackers.includes(k) && t.texte).map(([, t]) => `${t.nom} : ${t.texte}`);
+  const tete = `<div class="tetejb"><h2>Jumeaux de ta bibliothèque</h2>
+    <span class="sous">la même release sur tes autres trackers, ajoutée sur tes fichiers : rien à télécharger, de l'envoi en plus</span>
+    <span class="droite"><button type="button" class="p" data-jb="reglages">Réglages</button>${r.actif ? `<button type="button" data-jb="${JB.pause ? "reprendre" : "pause"}">${JB.pause ? "Reprendre" : "Mettre en pause"}</button>` : ""}</span></div>`;
+  if (!r.actif) {
+    sec.innerHTML = tete + `<div class="sous">Arrêté. Une fois activé (Réglages), l'outil cherche la même release que tes fichiers sur ${esc(r.trackers.map((t) => JB.trackers[t]?.nom || t).join(" et ") || "tes autres trackers")}, compare son .torrent fichier par fichier, puis l'ajoute pointé sur ton fichier et le fait vérifier par qBittorrent, un à la fois, entre ${plageJB(r)}. Un jumeau n'est démarré que s'il est complet : ton fichier n'est jamais modifié.</div>` + formJB();
+    return;
+  }
+  const pc = c.oeuvres ? Math.round((100 * c.oeuvresFaites) / c.oeuvres) : 0;
+  const fin = JB.finEstimee ? new Date(JB.finEstimee) : null;
+  const finTxt = fin ? (fin - Date.now() < 20 * 3600 * 1000 ? `vers ${fin.getHours()} h` : `vers le ${fin.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" })}`) : null;
+  const etat = `<div class="etat-auto">${pastille}
+    <span>recherche : <span class="val">${c.oeuvresFaites} / ${c.oeuvres}</span> œuvre${c.oeuvres > 1 ? "s" : ""}${c.horsPartage ? ` <span class="sous">(dont ${c.horsPartage} film${c.horsPartage > 1 ? "s" : ""} hors partage)</span>` : ""}</span>
+    <span>vérifications : <span class="val">${plageJB(r)}</span>, une à la fois <span class="sous">(${JB.verif ? "en cours" : `prochaine plage : ${prochainePlageJB(r)}`})</span></span>
+    ${finTxt ? `<span>fin estimée des recherches : <span class="val">${finTxt}</span></span>` : ""}
+    ${!JB.scanLe ? `<span class="sous">premier inventaire de qBittorrent et de la base en cours…</span>` : ""}</div>
+    <div class="progres" title="${pc} % des œuvres cherchées sur tous les trackers cochés"><i style="width:${pc}%"></i></div>
+    ${soucis.length ? `<div class="avert">${esc(soucis.join(" · "))}</div>` : ""}
+    ${JB.prefs && r.annexes === "accepte" ? `<div class="avert">Petits fichiers en plus refusés pour l'instant : ${esc(JB.prefs)}. Décoche cette option dans qBittorrent pour les accepter.</div>` : ""}
+    ${JB.verif ? `<div>En cours : <b>${esc(JB.verif.titre)}</b> sur ${esc(JB.verif.trNom)} · vérification par qBittorrent…</div>` : ""}`;
+  const at = JB.attente.filter((x) => x.etat === "attente");
+  const raisons = [[c.absentAucune, "aucune version de même taille sur ces trackers"], [c.absentAutres, "l'œuvre est sur ces trackers, mais en d'autres releases"],
+    [c.refuse - (JB.nDifferents ?? 0) + c.partiel, "release introuvable une fois la recherche refaite"],
+    [c.nonIdentifie, "pas identifiés dans la base du NAS (pas de fiche TMDB) : à corriger dans Plex ou la base"], [c.erreur, "recherche ou .torrent impossible pour l'instant : réessayé dans un jour"],
+    [c.ignore, "pas partagés à ta demande"]].filter(([n]) => n > 0);
+  sec.innerHTML = tete + etat + chiffresJB() + formJB()
+    + listeJB("attente", `À vérifier (${at.length}${at.length >= 100 ? "+" : ""})`, `fichiers identiques d'après le .torrent ; ajoutés à l'arrêt et vérifiés un par un entre ${plageJB(r)}`, at,
+      (x) => `<button type="button" data-jb="verifier" data-cle="${esc(x.cle)}" data-tr="${esc(x.tr)}">Vérifier maintenant</button><button type="button" data-jb="ignorer" data-cle="${esc(x.cle)}" data-tr="${esc(x.tr)}">Ne pas partager</button>`)
+    + listeJB("recents", `Ajoutés récemment (${JB.recents.length}${c.fait > JB.recents.length ? ` derniers sur ${c.fait}` : ""})`, "vérifiés puis démarrés, étiquette « jumeau »", JB.recents, () => "")
+    + listeJB("differents", `Différents ou laissés à l'arrêt (${JB.nDifferents ?? JB.differents.length})`, "jamais démarrés : démarrer un torrent incomplet ferait réécrire ton fichier", JB.differents,
+      (x) => x.etat === "partiel" ? `<button type="button" data-jb="supprimer" data-cle="${esc(x.cle)}" data-tr="${esc(x.tr)}" title="Retire ce torrent de qBittorrent, sans toucher à tes fichiers">Supprimer le jumeau</button>` : "")
+    + (raisons.length ? `<details class="liste-jb" data-jb-liste="sans"${(lire(JB_OUVERTS) || {}).sans ? " open" : ""}><summary>Sans jumeau <span class="sous">${JB.sansJumeau}${r.relance ? ` · recherchés à nouveau dans ${r.jours} jours` : ""}</span></summary>
+        <table class="raisons">${raisons.map(([n, t]) => `<tr><td>${n}</td><td>${esc(t)}</td></tr>`).join("")}</table></details>` : "");
+}
+function formJB() {
+  const r = JB.reglage, T = JB.trackers;
+  const coche = (v) => (v ? " checked" : "");
+  return `<form class="reg-auto" id="jb-reg"${JB_REG ? "" : " hidden"}>
+    <fieldset><legend>Jumeaux de la bibliothèque</legend>
+      <label><input type="radio" name="actif" value="1"${coche(r.actif)}> Activé</label>
+      <label><input type="radio" name="actif" value="0"${coche(!r.actif)}> Arrêté <span class="aide">(les jumeaux déjà ajoutés restent en partage)</span></label></fieldset>
+    <fieldset><legend>Fichiers concernés</legend>
+      <label><input type="checkbox" checked disabled> Torrents en partage dans qBittorrent <span class="aide">(films et saisons ; comparaison exacte, fichier par fichier)</span></label>
+      <label><input type="checkbox" name="horsPartage"${coche(r.horsPartage)}> Films du NAS hors partage <span class="aide">(d'après la base du NAS ; le torrent est pointé sur ton fichier, rien n'est renommé ni déplacé sur le disque ; séries exclues)</span></label>
+      <span class="aide">Ignorés : fichiers non identifiés dans la base, corbeille des scripts, trackers où la release est déjà.</span></fieldset>
+    <fieldset><legend>Trackers où chercher des jumeaux</legend>
+      ${["ygg", "v3x", "c411"].map((t) => `<label><input type="checkbox" name="tr" value="${t}"${coche(r.trackers.includes(t))}> ${esc(T[t]?.nom || t)}${t === "c411" ? ` <span class="aide">(décoché par défaut : pas de recherche en masse sur C411)</span>` : !T[t]?.ok ? ` <span class="aide">(clé absente : Réglages → Clés)</span>` : ""}</label>`).join("")}</fieldset>
+    <fieldset><legend>Torrent avec de petits fichiers en plus (NFO…)</legend>
+      <label><input type="radio" name="annexes" value="accepte"${coche(r.annexes === "accepte")}> Accepté : ces fichiers sont téléchargés <span class="aide">(1 Mo au plus en tout, rangés dans un dossier caché « .jumeaux-annexes » ; sans eux, le torrent n'est jamais complet et le tracker ne te voit pas comme seeder)</span></label>
+      <label><input type="radio" name="annexes" value="ecarte"${coche(r.annexes === "ecarte")}> Écarté <span class="aide">(seulement les torrents qui ont exactement tes fichiers)</span></label></fieldset>
+    <fieldset><legend>Vérifications par qBittorrent</legend>
+      <label>Plage <input type="time" name="debut" value="${esc(r.debut)}"> à <input type="time" name="fin" value="${esc(r.fin)}"></label>
+      <span class="aide">Une seule à la fois. Hors plage, les jumeaux trouvés attendent. Une vérification commencée va jusqu'au bout.</span>
+      <span class="aide">Le partage automatique après un « + qBittorrent » ne change pas : vérifié tout de suite.</span></fieldset>
+    <fieldset><legend>Rythme des recherches</legend>
+      <label>Requêtes par heure et par tracker au plus <input type="number" name="parHeure" min="10" max="150" value="${r.parHeure}"></label>
+      <label>.torrent téléchargés par jour et par tracker au plus <input type="number" name="torrentsParJour" min="10" max="200" value="${r.torrentsParJour}"></label>
+      <span class="aide">En plus du rythme de chaque tracker (une requête toutes les 6 s au plus, pause après un refus 429). Une œuvre relevée il y a moins de 7 jours (par Rechercher ou ici) n'est pas redemandée.</span></fieldset>
+    <fieldset><legend>Après la première passe</legend>
+      <label><input type="checkbox" name="nouveaux"${coche(r.nouveaux)}> Traiter les nouveaux fichiers dès la mise à jour de la base du NAS</label>
+      <label><input type="checkbox" name="relance"${coche(r.relance)}> Rechercher à nouveau les œuvres sans jumeau tous les <input type="number" name="jours" min="7" max="365" value="${r.jours}"> jours</label>
+      <span class="aide">Entre-temps, une nouvelle release de même taille repérée par la surveillance des nouveautés est comparée sans attendre.</span></fieldset>
+    <fieldset><legend>Alerte Telegram</legend>
+      <label><input type="checkbox" name="telegram"${coche(r.telegram)}> Un résumé chaque jour, à la fin de la plage de vérification</label>
+      <span class="aide">Seulement s'il s'est passé quelque chose. Jeton du robot et identifiant de discussion : Réglages → Clés.</span></fieldset>
+    <div class="boutons"><button type="button" data-jb="annuler">Annuler</button><button type="submit" class="principal">Enregistrer</button></div>
+  </form>`;
+}
+$("sec-jb").addEventListener("toggle", (ev) => {
+  const d = ev.target.closest?.("details[data-jb-liste]"); if (!d) return;
+  const o = lire(JB_OUVERTS) || {}; o[d.dataset.jbListe] = d.open; ecrire(JB_OUVERTS, o);
+}, true);
+$("sec-jb").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const f = ev.target, v = (n) => f.elements[n];
+  const corps = { actif: f.querySelector("input[name=actif]:checked")?.value === "1", horsPartage: v("horsPartage").checked,
+    trackers: [...f.querySelectorAll("input[name=tr]:checked")].map((x) => x.value), annexes: f.querySelector("input[name=annexes]:checked")?.value || "accepte",
+    debut: v("debut").value, fin: v("fin").value, parHeure: Number(v("parHeure").value), torrentsParJour: Number(v("torrentsParJour").value),
+    nouveaux: v("nouveaux").checked, relance: v("relance").checked, jours: Number(v("jours").value), telegram: v("telegram").checked };
+  const b = f.querySelector("button[type=submit]"); b.disabled = true;
+  try {
+    const rep = await fetch("/api/jumeaux/reglage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+    const r = await rep.json().catch(() => ({}));
+    if (!rep.ok) throw new Error(r.erreur || `erreur HTTP ${rep.status}`);
+    JB = r; JB_REG = false; dessinerJB(); message("Jumeaux de ta bibliothèque : réglages enregistrés.");
+  } catch (e) { message(`Jumeaux : ${e.message}`, true); } finally { b.disabled = false; }
+});
+$("sec-jb").addEventListener("click", async (ev) => {
+  const b = ev.target.closest("button[data-jb]"); if (!b) return;
+  const a = b.dataset.jb;
+  if (a === "reglages") { JB_REG = !JB_REG; $("jb-reg").hidden = !JB_REG; if (!JB_REG) dessinerJB(); return; }
+  if (a === "annuler") { JB_REG = false; dessinerJB(); return; }
+  if (a === "supprimer" && !confirm("Retirer ce jumeau de qBittorrent ? Tes fichiers ne sont pas touchés.")) return;
+  b.disabled = true;
+  try {
+    const rep = await fetch("/api/jumeaux/action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: a, cle: b.dataset.cle, tr: b.dataset.tr }) });
+    const r = await rep.json().catch(() => ({}));
+    if (!rep.ok) throw new Error(r.erreur || `erreur HTTP ${rep.status}`);
+    JB = r; if (!JB_REG) dessinerJB();
+    if (a === "verifier") message("Vérification demandée : elle commence dès que qBittorrent ne vérifie rien d'autre.");
+  } catch (e) { message(`Jumeaux : ${e.message}`, true); } finally { b.disabled = false; }
+});
+// avancement : toutes les 10 s pendant une vérification (page visible), sinon toutes les 60 s
+setInterval(() => { if (document.visibilityState === "visible" && JB?.verif) chargerJB(); }, 10000);
+setInterval(() => { if (document.visibilityState === "visible" && JB && !JB.verif) chargerJB(); }, 60000);
+
+// ---------- Chargement (puis toutes les 4 s tant que TMDB est interrogé en arrière-plan) ----------
+let DONNEES = null, dossiersVus = "";
+async function charger() {
+  try {
+    const g = await fetch("/api/gardes", { cache: "no-store" }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    if (g) GARDES = g;
+    const rep = await fetch("/api/bibliotheque", { cache: "no-store" });
+    const d = await rep.json();
+    if (!rep.ok) throw new Error(d.erreur || `erreur HTTP ${rep.status}`);
+    DONNEES = d;
+    const premier = !PROFILS;
+    DOSSIERS = Array.isArray(d.dossiers) ? d.dossiers : [];
+    if (premier) brancherProfils();
+    if (premier || JSON.stringify(DOSSIERS) !== dossiersVus) { dossiersVus = JSON.stringify(DOSSIERS); dessinerDossiers(); }
+    const quand = d.majLe ? new Date(d.majLe).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "?";
+    const partiels = d.lignes.filter((x) => x.faits && !x.faits.complets).length;
+    $("etat").className = "etat";
+    $("etat").textContent = `Base du NAS mise à jour le ${quand}. Pour noter les fichiers ajoutés depuis, relance « Mettre à jour la base du NAS » depuis le tableau de bord.`
+      + (partiels ? ` ${partiels} ligne${partiels > 1 ? "s" : ""} aux faits partiels (bits et effort de l'encodeur comptés × 1) : la prochaine mise à jour de la base les complète.` : "");
+    $("tmdb").hidden = !d.tmdb;
+    if (d.tmdb) {
+      $("tmdb").textContent = `Première ouverture : TMDB est interrogé pour savoir quelles œuvres sont de l'animation et combien d'épisodes compte chaque saison (${d.tmdb.faits} / ${d.tmdb.total}). La page se met à jour toute seule.`;
+      setTimeout(charger, 4000);
+    }
+    afficher();
+    chargerRemplacements();
+    chargerSuivis();
+    chargerR4K();
+    chargerJB();
+  } catch (e) {
+    $("etat").className = "etat erreur";
+    $("etat").textContent = `Chargement impossible : ${e.message}`;
+  }
+}
+charger();
+
+</script>
+</body>
+</html>

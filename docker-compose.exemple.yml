@@ -1,0 +1,39 @@
+# LibraryScore : exemple de docker-compose.yml (voir README.md, « Installation »).
+# À COPIER une fois sous le nom « docker-compose.yml », dans le même dossier, puis adapter la copie :
+# une mise à jour de l'outil remplace ce fichier d'exemple, jamais ton docker-compose.yml.
+# Les lignes à changer sont marquées « À ADAPTER ». Le reste peut rester tel quel.
+services:
+  libraryscore:
+    build: .
+    # Reconstruit l'image à chaque « Créer » de Container Manager (mise à jour de l'outil, voir README.md)
+    pull_policy: build
+    image: libraryscore:local
+    container_name: libraryscore
+    # Relance l'interface après un changement de réglages ou un redémarrage de la machine
+    restart: unless-stopped
+    init: true
+    # À ADAPTER : identifiant et groupe de l'utilisateur propriétaire de tes films (commande « id » sur la machine ;
+    # sur un Synology sans SSH : voir README.md). Réponse « uid=1026(nom) gid=100(users) groups=… » -> "1026:100".
+    # Le même utilisateur doit pouvoir écrire dans le dossier « donnees » (et dans tes dossiers pour « Remplacer »).
+    user: "1000:1000"
+    ports:
+      # Interface web : http://<adresse de la machine>:4111 (réseau local seulement : ne jamais rediriger ce port sur la box)
+      - "4111:4111"
+    environment:
+      # À ADAPTER si besoin : fuseau horaire (heures des journaux et du ciel)
+      TZ: Europe/Paris
+    extra_hosts:
+      # Permet de joindre qBittorrent ou Plex lancés sur la même machine : http://host.docker.internal:8080
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Réglages, clés, base des fichiers, journaux : à garder et à sauvegarder (contient tes clés : ne jamais le partager)
+      - ./donnees:/donnees
+      # À ADAPTER : tes dossiers de films et de séries. Chaque ligne : « dossier sur la machine:dossier dans l'outil ».
+      # À gauche : le chemin EXACT du dossier sur ta machine, majuscules et accents compris
+      #   (Synology : comme dans File Station, par exemple /volume1/Films et /volume1/Séries).
+      # À droite : laisse /films et /series, ou mets les mêmes chemins que dans ton conteneur qBittorrent (/data/…).
+      # Pas de séries : supprime la seconde ligne.
+      - /CHEMIN/DE/TES/FILMS:/films
+      - /CHEMIN/DE/TES/SÉRIES:/series
+      # Un autre dossier (films 4K, animés…) : une ligne de plus par dossier, avec un chemin de droite différent. Exemple :
+      # - /CHEMIN/DE/TES/FILMS-4K:/films4k

@@ -1,0 +1,12 @@
+# Copié en « .dockerignore » dans l'archive diffusée (outils/fabriquer-archive.js).
+# Rien de ce qui suit n'entre dans l'image : tes données restent dans le volume /donnees.
+donnees
+configuration
+journaux
+**/*.json
+**/*.tar
+**/*.tar.gz
+**/*.zip
+docker-compose.yml
+docker-compose.exemple.yml
+.git

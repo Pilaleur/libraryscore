@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accueil</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/theme.css">
+<script src="/theme.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",sans-serif;font-size:14px;min-height:100vh}
+.page{max-width:1000px;margin:0 auto;padding:28px 16px 40px}
+.entete{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 16px}
+.salut{font-size:24px;font-weight:600;margin:0}
+.sous{color:var(--doux);margin-top:3px}
+.entete .droite{margin-left:auto;display:flex;gap:8px;align-items:center}
+a.bouton-theme{text-decoration:none}
+.etat{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 4px}
+.pastille{font-size:12px;font-weight:600;border:1px solid var(--ligne);border-radius:20px;padding:4px 11px;color:var(--texte);background:var(--carte)}
+.pastille.vert{color:var(--vert);background:color-mix(in srgb,var(--vert) 13%,var(--carte));border-color:transparent}
+.pastille.orange{color:var(--orange);background:color-mix(in srgb,var(--orange) 13%,var(--carte));border-color:transparent}
+.pastille.rouge{color:var(--rouge);background:color-mix(in srgb,var(--rouge) 13%,var(--carte));border-color:transparent}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--doux);margin:24px 0 10px;font-weight:600}
+.tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.tuile{position:relative;overflow:hidden;display:flex;flex-direction:column;text-decoration:none;color:inherit;background:var(--projet-tuile);border:1px solid var(--projet-tuile-bord);border-radius:18px;padding:18px;transition:border-color .15s,transform .15s}
+.tuile:hover{border-color:var(--projet);transform:translateY(-2px)}
+.tuile .icone{position:relative;width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--projet-icone);color:var(--projet)}
+.tuile .icone svg{width:22px;height:22px}
+.tuile .filigrane{position:absolute;right:-18px;bottom:-26px;width:130px;height:130px;color:var(--projet);opacity:.11;pointer-events:none}
+.tuile b{position:relative;font-size:17px;margin:12px 0 3px}
+.tuile .desc{position:relative;color:var(--doux);font-size:13px}
+.tuile .info{position:relative;margin-top:auto;padding-top:12px;font-size:12px;color:var(--doux)}
+.chiffres{display:flex;flex-wrap:wrap;gap:18px;margin-top:12px}
+.chiffres div{font-size:12px;color:var(--doux)}
+.chiffres strong{display:block;font-size:20px;font-weight:600;color:var(--texte)}
+svg.apercu{display:block;width:100%;height:46px;margin-top:10px;overflow:visible}
+.liens{display:flex;flex-wrap:wrap;gap:8px}
+.liens a{font-size:13px;text-decoration:none;border:1px solid var(--ligne);border-radius:20px;padding:5px 12px;color:var(--texte);background:var(--carte)}
+.liens a:hover{border-color:var(--accent)}
+.pied{margin-top:26px;font-size:12px;color:var(--doux)}
+</style>
+</head>
+<body data-decor="plein">
+<div class="page">
+  <div class="entete">
+    <div><h1 class="salut" id="salut">Bonjour</h1><div class="sous" id="sous"></div></div>
+    <div class="droite"><a class="bouton-theme" href="/reglages" title="Mot de passe, qBittorrent, dossiers, clés, Plex, apparence, ton équipement">Réglages</a><button class="bouton-theme" type="button" data-bascule-theme></button></div>
+  </div>
+  <div class="etat" id="etat"></div>
+  <h2>Projets</h2>
+  <div class="tuiles" id="tuiles"></div>
+  <h2 id="titre-liens">Autres services</h2>
+  <div class="liens" id="liens"></div>
+  <div class="pied" id="pied"></div>
+</div>
+<script>
+// Pour ajouter un projet : une ligne ici (et ses pages côté serveur, dans son propre fichier .js)
+const ICONES = {
+  // 18/11/2026 : logo « pellicule qui monte » de LibraryScore (avant : flèches ⇄ du cross-seed), à la couleur du projet ;
+  // dans le petit carré : barres pleines (trous illisibles à cette taille) ; en filigrane (FILIGRANES) : avec les trous de la pellicule
+  "cross-seed": '<svg viewBox="3 4 58 56"><rect x="5" y="34" width="14" height="24" rx="2.2" fill="currentColor" fill-opacity=".62"/><rect x="25" y="21" width="14" height="37" rx="2.2" fill="currentColor" fill-opacity=".82"/><rect x="45" y="6" width="14" height="52" rx="2.2" fill="currentColor"/></svg>',
+  sante: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13.5a4 4 0 1 0 4 0V5a2 2 0 0 0-4 0v8.5"/><path d="M10 9h4"/></svg>',
+};
+const FILIGRANES = {
+  "cross-seed": '<svg viewBox="0 0 64 64"><path fill-rule="evenodd" fill="currentColor" fill-opacity="0.45" d="M7.2 34H16.8A2.2 2.2 0 0 1 19 36.2V55.8A2.2 2.2 0 0 1 16.8 58H7.2A2.2 2.2 0 0 1 5 55.8V36.2A2.2 2.2 0 0 1 7.2 34ZM6.7 37.9h2.6v3.2h-2.6ZM14.7 37.9h2.6v3.2h-2.6ZM6.7 44.4h2.6v3.2h-2.6ZM14.7 44.4h2.6v3.2h-2.6ZM6.7 50.9h2.6v3.2h-2.6ZM14.7 50.9h2.6v3.2h-2.6Z"/><path fill-rule="evenodd" fill="currentColor" fill-opacity="0.72" d="M27.2 21H36.8A2.2 2.2 0 0 1 39 23.2V55.8A2.2 2.2 0 0 1 36.8 58H27.2A2.2 2.2 0 0 1 25 55.8V23.2A2.2 2.2 0 0 1 27.2 21ZM26.7 24.9h2.6v3.2h-2.6ZM34.7 24.9h2.6v3.2h-2.6ZM26.7 31.4h2.6v3.2h-2.6ZM34.7 31.4h2.6v3.2h-2.6ZM26.7 37.9h2.6v3.2h-2.6ZM34.7 37.9h2.6v3.2h-2.6ZM26.7 44.4h2.6v3.2h-2.6ZM34.7 44.4h2.6v3.2h-2.6ZM26.7 50.9h2.6v3.2h-2.6ZM34.7 50.9h2.6v3.2h-2.6Z"/><path fill-rule="evenodd" fill="currentColor" fill-opacity="1" d="M47.2 6H56.8A2.2 2.2 0 0 1 59 8.2V55.8A2.2 2.2 0 0 1 56.8 58H47.2A2.2 2.2 0 0 1 45 55.8V8.2A2.2 2.2 0 0 1 47.2 6ZM46.7 10.9h2.6v3.2h-2.6ZM54.7 10.9h2.6v3.2h-2.6ZM46.7 17.4h2.6v3.2h-2.6ZM54.7 17.4h2.6v3.2h-2.6ZM46.7 23.9h2.6v3.2h-2.6ZM54.7 23.9h2.6v3.2h-2.6ZM46.7 30.4h2.6v3.2h-2.6ZM54.7 30.4h2.6v3.2h-2.6ZM46.7 36.9h2.6v3.2h-2.6ZM54.7 36.9h2.6v3.2h-2.6ZM46.7 43.4h2.6v3.2h-2.6ZM54.7 43.4h2.6v3.2h-2.6ZM46.7 49.9h2.6v3.2h-2.6ZM54.7 49.9h2.6v3.2h-2.6Z"/></svg>',
+};
+// Lot 4d : une tuile n'est affichée que si son projet est installé (« projets » de /api/accueil : la page Santé et Préparer les
+// uploads restent sur l'installation d'origine, l'outil diffusé ne les a pas). Avant la première réponse du serveur : aucune tuile, aucun lien.
+const PROJETS = [
+  // 18/11/2026 : l'outil s'appelle LibraryScore, à l'adresse /libraryscore/ (l'ancienne, /cross-seed/, est redirigée ; l'identifiant
+  // « cross-seed » reste celui des couleurs du projet, theme.css). Sans cross-seed (outil diffusé) : descSansCrossSeed.
+  { id: "cross-seed", titre: "LibraryScore", desc: "Recherches, uploads, remplacements et base du NAS", descSansUploads: "Recherches, remplacements, cross-seed et base du NAS",
+    descSansCrossSeed: "Notes de tes fichiers, recherches sur C411 et remplacements", lien: "/libraryscore/" },
+  { id: "sante", titre: "Santé du NUC", desc: "Température, fréquence et charge du processeur", lien: "/sante/", facultatif: true },
+];
+const H = location.hostname;
+const SERVICES_DEFAUT = [["Plex", `http://${H}:32400/web`], ["qBittorrent", `http://${H}:8080`]]; // sans « liens » dans les réglages
+let SERVICES = null, TUILES = "";
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const quand = (iso) => new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const depuis = (ms) => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? "à l'instant" : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.floor(m / 60)} h` : `il y a ${Math.floor(m / 1440)} j`; };
+const fmt = (v, d = 0) => (v == null ? "–" : v.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }));
+const taille = (o) => (o >= 1e12 ? `${fmt(o / 1e12, 1)} To` : `${fmt(o / 1e9, 0)} Go`);
+const debit = (o) => (o >= 1e6 ? `${fmt(o / 1e6, 1)} Mo/s` : `${fmt(o / 1e3, 0)} ko/s`);
+const couleurTemp = (t) => (t >= 85 ? "rouge" : t >= 70 ? "orange" : "vert");
+const duree = (s) => { const j = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600); return j ? `${j} jour${j > 1 ? "s" : ""}${h ? ` et ${h} h` : ""}` : h ? `${h} h` : `${Math.max(1, Math.round(s / 60))} min`; };
+
+function afficherTuiles(projets) {
+  const html = PROJETS.filter((p) => !p.facultatif || projets[p.id]).map((p) => `<a class="tuile" data-projet="${p.id}" href="${p.lien}"><span class="filigrane">${FILIGRANES[p.id] || ICONES[p.id] || ""}</span><span class="icone">${ICONES[p.id] || ""}</span><b>${esc(p.titre)}</b><span class="desc">${esc(p.descSansCrossSeed && projets.crossSeed === false ? p.descSansCrossSeed : p.descSansUploads && !projets.uploads ? p.descSansUploads : p.desc)}</span><div class="info" id="info-${p.id}">…</div></a>`).join("");
+  if (html !== TUILES) { $("tuiles").innerHTML = html; TUILES = html; }
+}
+const afficherLiens = () => { $("titre-liens").hidden = !SERVICES.length; $("liens").innerHTML = SERVICES.map(([nom, url]) => `<a href="${esc(String(url).replace(/\{hote\}/g, H))}" target="_blank" rel="noopener">${esc(nom)} ↗</a>`).join(""); };
+$("titre-liens").hidden = true;
+
+function apercu(a) {
+  if (!a || !a.t.length) return "";
+  const W = 300, Hh = 46, vals = a.temp.filter((v) => v != null);
+  let min = Math.min(...vals), max = Math.max(...vals);
+  if (max - min < 6) { const m = (max + min) / 2; min = m - 3; max = m + 3; }
+  const x = (ms) => ((ms - a.debut) / (a.fin - a.debut)) * W, y = (v) => 4 + (1 - (v - min) / (max - min)) * (Hh - 8);
+  let d = "", lever = true;
+  a.t.forEach((t, k) => {
+    const v = a.temp[k];
+    if (v == null || (k && t - a.t[k - 1] > 2.5 * a.pas)) lever = true;
+    if (v == null) return;
+    d += `${lever ? "M" : "L"}${x(t).toFixed(1)},${y(v).toFixed(1)}`; lever = false;
+  });
+  return `<svg class="apercu" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="var(--projet)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+async function maj() {
+  const h = new Date().getHours();
+  try {
+    const a = await (await fetch("/api/accueil", { cache: "no-store" })).json();
+    const projets = a.projets || { sante: true, uploads: true };
+    afficherTuiles(projets);
+    const l = Array.isArray(a.liens) ? a.liens : SERVICES_DEFAUT;
+    if (JSON.stringify(l) !== JSON.stringify(SERVICES)) { SERVICES = l; afficherLiens(); }
+    document.title = a.machine || "Accueil";
+    $("salut").textContent = `${h >= 5 && h < 18 ? "Bonjour" : "Bonsoir"}${a.prenom ? " " + a.prenom : ""}`;
+    const date = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+    const S = window.soleilNUC ? soleilNUC() : null, hm = (ms) => { const d = new Date(ms); return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, "0")}`; };
+    const astre = S ? (S.mode === "jour" ? ` · coucher du soleil à ${hm(S.prochain)}` : ` · lever du soleil à ${hm(S.prochain)}`) : "";
+    $("sous").textContent = `${date.charAt(0).toUpperCase() + date.slice(1)}${astre} · ${a.machine || "Serveur"} allumé depuis ${duree(a.allumeDepuis)}`;
+
+    const s = a.sante, recent = s && s.temp != null && Date.now() - s.t < 5 * 60000, q = a.qbit || {}, D = a.disques || {};
+    const connexion = q.absent ? null // pas de qBittorrent (Réglages) : aucune pastille
+      : !q.joignable ? ["rouge", "qBittorrent injoignable"]
+      : q.connexion === "connected" ? ["vert", "Connexion ouverte"]
+      : q.connexion === "firewalled" ? ["orange", "Port fermé (firewalled)"]
+      : q.connexion === "disconnected" ? ["rouge", "qBittorrent déconnecté"] : ["", "qBittorrent joignable"];
+    $("etat").innerHTML = [
+      !projets.sante ? "" : recent ? `<span class="pastille ${couleurTemp(s.temp)}">${fmt(s.temp, 1)} °C</span>` : `<span class="pastille">Pas de relevé récent de température</span>`,
+      connexion ? `<span class="pastille ${connexion[0]}">${connexion[1]}</span>` : "",
+      q.envoi != null ? `<span class="pastille">qBittorrent · ↑ ${debit(q.envoi)} · ↓ ${debit(q.reception || 0)}</span>` : "",
+      D.nas ? `<span class="pastille">NAS · ${taille(D.nas.libre)} libres sur ${taille(D.nas.total)}</span>` : "",
+      D.ssd ? `<span class="pastille">${esc(a.disque || "Disque système")} · ${fmt((1 - D.ssd.libre / D.ssd.total) * 100)} % utilisé</span>` : "",
+      a.enCours ? `<span class="pastille orange">Script en cours : ${esc(a.enCours.titre)}</span>` : "",
+    ].join("");
+
+    const C = a.crossSeed || {};
+    $("info-cross-seed").innerHTML = `${a.enCours ? `En cours : ${esc(a.enCours.titre)}, depuis ${quand(a.enCours.debut)}` : C.baseMaj ? `Base du NAS mise à jour le ${quand(C.baseMaj)}` : "Base du NAS pas encore construite"}`
+      + (C.enPartage != null ? `<div class="chiffres"><div><strong>${fmt(C.enPartage)}</strong>en partage</div><div><strong>${fmt(C.horsQbit)}</strong>hors partage</div>${C.prets != null ? `<div><strong>${fmt(C.prets)}</strong>prêts à l'upload</div>` : ""}</div>` : "");
+
+    const A = a.santeApercu;
+    if ($("info-sante")) $("info-sante").innerHTML = s ? `Dernier relevé ${depuis(s.t)} : ${fmt(s.temp, 1)} °C, ${fmt(s.freq)} MHz${A && A.max ? ` · max 24 h : ${fmt(A.max.temp, 1)} °C` : ""}${apercu(A)}`
+      : "Aucun relevé : le script de température n'a encore rien écrit";
+
+    $("pied").textContent = [a.systeme, a.nom ? `machine « ${a.nom} »` : ""].filter(Boolean).join(" · ");
+  } catch (e) {
+    $("etat").innerHTML = `<span class="pastille rouge">Serveur injoignable</span>`;
+  }
+}
+maj();
+setInterval(maj, 30000);
+</script>
+</body>
+</html>
